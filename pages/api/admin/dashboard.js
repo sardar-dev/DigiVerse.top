@@ -6,6 +6,7 @@ import * as emstore from "../../../lib/suppliers/emstore";
 import * as shotix from "../../../lib/suppliers/shotix";
 import * as tunvn from "../../../lib/suppliers/tunvn";
 import * as ppure from "../../../lib/suppliers/ppure";
+import * as satu from "../../../lib/suppliers/satu";
 
 const LOW_BALANCE_THRESHOLD = Number(process.env.LOW_BALANCE_THRESHOLD || 5);
 const BALANCE_CACHE_TTL_MS = 120_000;
@@ -24,6 +25,7 @@ async function supplierBalances() {
   let shotixInfo = null;
   let tunvnInfo = null;
   let ppureInfo = null;
+  let satuInfo = null;
   await Promise.all([
     (async () => {
       try {
@@ -83,6 +85,16 @@ async function supplierBalances() {
         ppureInfo.error = e.message;
       }
     })(),
+    (async () => {
+      if (!satu.configured()) return;
+      satuInfo = { balance: null, error: null, low: false };
+      try {
+        satuInfo.balance = (await satu.getBalance()).balance;
+        satuInfo.low = satuInfo.balance !== null && satuInfo.balance < LOW_BALANCE_THRESHOLD;
+      } catch (e) {
+        satuInfo.error = e.message;
+      }
+    })(),
   ]);
   return {
     digitrust: {
@@ -96,6 +108,7 @@ async function supplierBalances() {
     shotix: shotixInfo,
     tunvn: tunvnInfo,
     ppure: ppureInfo,
+    satu: satuInfo,
   };
 }
 
@@ -202,6 +215,7 @@ export default async function handler(req, res) {
     shotix: balances.shotix,
     tunvn: balances.tunvn,
     ppure: balances.ppure,
+    satu: balances.satu,
     lastSync: metaMap.last_sync || null,
     sales: {
       ordersDelivered: sum.delivered,

@@ -383,7 +383,7 @@ export default function ManualProductsTab({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   <button
                     type="button"
                     onClick={() => selectApi("")}
@@ -422,11 +422,29 @@ export default function ManualProductsTab({
                     <div className="font-semibold">💎 Ppure Store API</div>
                     <div className="mt-0.5 text-[11px] opacity-80">Muse Token Invite Boost ($0.06/B · `PPURE_API_KEY`)</div>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => selectApi("satu")}
+                    className={`rounded-xl border p-3 text-left text-xs transition cursor-pointer ${
+                      activeApi === "satu"
+                        ? "border-orange-500 bg-orange-50 text-orange-900 ring-2 ring-orange-500/20 dark:bg-orange-950/40 dark:text-orange-200"
+                        : "border-border bg-surface text-muted hover:border-orange-400 hover:text-ink"
+                    }`}
+                  >
+                    <div className="font-semibold">🌊 Satu Digital API</div>
+                    <div className="mt-0.5 text-[11px] opacity-80">Muse Token Boost (`pakai.io` · `SATU_API_KEY`)</div>
+                  </button>
                 </div>
 
                 {activeApi === "ppure" && (
                   <p className="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
                     Orders read the customer's invite code from Activation Info (up to 6 characters parsed from link or code) and auto-fulfill via Ppure Store (`Muse Token Invite Boost`). If Ppure balance is low, orders drop to Manual Queue with a one-click <strong>Send to API</strong> button after refill.
+                  </p>
+                )}
+                {activeApi === "satu" && (
+                  <p className="rounded-lg border border-orange-200 bg-orange-50/70 px-3 py-2 text-xs text-orange-900 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-200">
+                    Orders read the 6-character invite code (parsed from code or link) and fulfill via <strong>Satu Digital</strong> (`POST /muse-tokens/boost`, 1–30B, tier pricing ~$0.05–$0.08/B). If Satu Digital balance is low, orders drop to Manual Queue with a one-click <strong>Send to API</strong> button after refill.
                   </p>
                 )}
                 {activeApi === "tunvn" && (
@@ -599,7 +617,11 @@ export default function ManualProductsTab({
                 <td className="py-3 px-4 text-ink">
                   {p.title}
                   {p.featured && <span className="ml-1.5" title="Featured">⭐</span>}
-                  {p.buff_provider === "ppure" ? (
+                  {p.buff_provider === "satu" ? (
+                    <span className="ml-1.5 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+                      🌊 Satu API
+                    </span>
+                  ) : p.buff_provider === "ppure" ? (
                     <span className="ml-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
                       💎 Ppure API
                     </span>

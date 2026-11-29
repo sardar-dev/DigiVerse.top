@@ -102,6 +102,15 @@ export default function AdminLayout({ tab, onTabChange, dashboard, pendingManual
                   {dashboard.ppure.low && " — LOW"}
                 </span>
               )}
+              {dashboard.satu && (
+                <span>
+                  Satu:{" "}
+                  {dashboard.satu.error || dashboard.satu.balance === null
+                    ? "unavailable"
+                    : `$${Number(dashboard.satu.balance).toFixed(2)}`}
+                  {dashboard.satu.low && " — LOW"}
+                </span>
+              )}
               <span>Synced: {dashboard.lastSync ? new Date(dashboard.lastSync).toLocaleString() : "never"}</span>
             </div>
           )}

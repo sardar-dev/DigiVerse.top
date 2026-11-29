@@ -45,11 +45,11 @@ export default async function handler(req, res) {
     });
   }
 
-  // 2. Find Muse AI Boost Product (TunVN or Ppure Store)
+  // 2. Find Muse AI Boost Product (TunVN, Ppure Store, or Satu Digital)
   let { data: buffProd, error: prodErr } = await supabaseAdmin
     .from("products")
     .select("id, title, sell_price, cost_price, tunvn_buff, buff_provider, selected")
-    .or("tunvn_buff.eq.true,buff_provider.in.(tunvn,ppure)")
+    .or("tunvn_buff.eq.true,buff_provider.in.(tunvn,ppure,satu)")
     .eq("selected", true)
     .limit(1)
     .maybeSingle();

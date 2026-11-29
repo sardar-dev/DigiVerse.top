@@ -72,6 +72,9 @@ function DeliveredItems({ items }) {
   );
 }
 
+const BUFF_SHORT = { tunvn: "TunVN", ppure: "Ppure", satu: "Satu" };
+const BUFF_FULL = { tunvn: "TunVN", ppure: "Ppure Store", satu: "Satu Digital" };
+
 export default function OrdersTab({
   orderSearch,
   setOrderSearch,
@@ -246,7 +249,7 @@ export default function OrdersTab({
                     {o.is_buff && (
                       <LinkButton
                         onClick={async () => {
-                          const apiName = o.buff_provider === "ppure" ? "Ppure Store" : "TunVN";
+                          const apiName = BUFF_FULL[o.buff_provider] || "TunVN";
                           if (!confirm(`Send order #${o.order_number} to ${apiName} API automatically?`)) return;
                           const res = await fetch("/api/admin/orders", {
                             method: "POST",
@@ -262,10 +265,10 @@ export default function OrdersTab({
                             (onReload || onRefresh)?.();
                           }
                         }}
-                        title={`Place order directly via ${o.buff_provider === "ppure" ? "Ppure Store" : "TunVN"} API`}
+                        title={`Place order directly via ${BUFF_FULL[o.buff_provider] || "TunVN"} API`}
                         className="font-semibold text-brand"
                       >
-                        ⚡ Send to API ({o.buff_provider === "ppure" ? "Ppure" : "TunVN"})
+                        ⚡ Send to API ({BUFF_SHORT[o.buff_provider] || "TunVN"})
                       </LinkButton>
                     )}
                     <LinkButton onClick={() => onDeliverManual(o)} className="font-medium text-brand">
@@ -298,7 +301,7 @@ export default function OrdersTab({
                         body: JSON.stringify({ id: o.id, action: "settle_buff" }),
                       });
                       const d = await res.json();
-                      const apiName = o.supplier === "ppure" || o.buff_provider === "ppure" ? "Ppure Store" : "TunVN";
+                      const apiName = BUFF_FULL[o.supplier] || BUFF_FULL[o.buff_provider] || "TunVN";
                       alert(`${apiName} status: ${d.state || "unknown"}`);
                       (onReload || onRefresh)?.();
                     }}

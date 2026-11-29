@@ -87,7 +87,7 @@ export default async function handler(req, res) {
       const prof = o.user_id ? profilesMap.get(o.user_id) : null;
       const buffProvider =
         resolveBuffProvider(o.products) ||
-        (o.supplier === "ppure" || o.supplier === "tunvn" ? o.supplier : null);
+        (["ppure", "tunvn", "satu"].includes(o.supplier) ? o.supplier : null);
       return {
         ...o,
         user_email: prof?.email || o.email || null,
@@ -110,7 +110,12 @@ export default async function handler(req, res) {
       if (!order) return res.status(404).json({ success: false, error: "order_not_found" });
       const result = await placeBuffOrder(order, { isRetry: true });
       if (result.placed) {
-        const providerName = result.provider === "ppure" ? "Ppure Store" : "TunVN";
+        const providerName =
+          result.provider === "satu"
+            ? "Satu Digital"
+            : result.provider === "ppure"
+            ? "Ppure Store"
+            : "TunVN";
         await supabaseAdmin.from("orders").update({ failure_reason: null }).eq("id", id);
         return res.status(200).json({
           success: true,

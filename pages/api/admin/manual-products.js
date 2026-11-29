@@ -11,7 +11,7 @@ async function saveSharedText(productId, text) {
   if (error) throw new Error(error.message);
 }
 const MIGRATION_053 = "Run supabase/migration_053_shared_delivery.sql in Supabase first.";
-const MIGRATION_054 = "Run supabase/migration_054_ppure_buff.sql in the Supabase SQL Editor first to enable Ppure Store API fulfillment.";
+const MIGRATION_054 = "Run supabase/migration_055_satu_buff.sql in the Supabase SQL Editor first to enable Ppure Store / Satu Digital API fulfillment.";
 
 // Inserts delivery boxes for an auto-delivery product and recounts its
 // stock. Returns how many were added.
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
         ? undefined
         : buff_provider === null || buff_provider === ""
         ? null
-        : buff_provider === "tunvn" || buff_provider === "ppure"
+        : ["tunvn", "ppure", "satu"].includes(buff_provider)
         ? buff_provider
         : "__invalid__";
     if (normalizedBuffProvider === "__invalid__") {
@@ -273,7 +273,7 @@ export default async function handler(req, res) {
           .single());
       }
       if (insertErr && /buff_provider/i.test(insertErr.message)) {
-        if (normalizedBuffProvider === "ppure") {
+        if (normalizedBuffProvider === "ppure" || normalizedBuffProvider === "satu") {
           return res.status(400).json({ success: false, error: MIGRATION_054 });
         }
         delete insertPayload.buff_provider;
@@ -441,7 +441,7 @@ export default async function handler(req, res) {
         .single());
     }
     if (updateErr && /buff_provider/i.test(updateErr.message)) {
-      if (normalizedBuffProvider === "ppure") {
+      if (normalizedBuffProvider === "ppure" || normalizedBuffProvider === "satu") {
         return res.status(400).json({ success: false, error: MIGRATION_054 });
       }
       delete patch.buff_provider;

@@ -35,12 +35,12 @@ export default async function handler(req, res) {
     let unitCost = Number(prod.cost_price) > 0 ? Number(prod.cost_price) : 0.06;
     let maxLimit = Number(prod.max_order_qty) > 0 ? Number(prod.max_order_qty) : 30;
 
-    // Ppure Store orders fall back cleanly to Manual delivery if API balance is short
-    if (provider === "ppure") {
+    // Ppure Store and Satu Digital fall back cleanly to Manual delivery if API balance is short
+    if (provider === "ppure" || provider === "satu") {
       return res.status(200).json({
         success: true,
         is_buff: true,
-        provider: "ppure",
+        provider,
         allow_manual_fallback: true,
         max_qty: maxLimit,
         unit_cost: unitCost,

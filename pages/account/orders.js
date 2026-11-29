@@ -112,7 +112,7 @@ export default function Orders() {
   useEffect(() => {
     if (!orders) return;
     const waiting = orders.filter(
-      (o) => o.status === "fulfilling" && (o.supplier === "tunvn" || o.supplier === "ppure")
+      (o) => o.status === "fulfilling" && ["tunvn", "ppure", "satu"].includes(o.supplier)
     );
     if (waiting.length === 0) return;
     let stop = false;
