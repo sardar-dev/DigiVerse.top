@@ -7,6 +7,8 @@ import { frozenSeconds, recordWrongHash, isWrongHash, frozenResponse } from "../
 import { cleanupExpiredPendingOrders } from "../../../lib/orderCleanup";
 import { notifyTelegramPaymentIssue } from "../../../lib/telegram";
 
+export const config = { maxDuration: 30 };
+
 // Step 2 of checkout: customer submits the tx hash of their USDT
 // (BEP20) transfer. We verify it on-chain, and if it checks out we
 // immediately buy from DigiTrust and store the delivered items.
