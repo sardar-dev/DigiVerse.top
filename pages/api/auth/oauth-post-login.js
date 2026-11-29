@@ -10,6 +10,7 @@ export default async function handler(req, res) {
   // 1. Resolve authenticated user via session cookie or Bearer token
   let userId = null;
   let userEmail = null;
+  let authProvider = "google";
 
   try {
     const supabaseServer = createPagesServerClient({ req, res });
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
     if (session?.user) {
       userId = session.user.id;
       userEmail = session.user.email;
+      authProvider = session.user.app_metadata?.provider || "google";
     }
   } catch (e) {
     // Session cookie read fallback
@@ -32,6 +34,7 @@ export default async function handler(req, res) {
         if (userData?.user) {
           userId = userData.user.id;
           userEmail = userData.user.email;
+          authProvider = userData.user.app_metadata?.provider || "google";
         }
       }
     } catch (e) {
@@ -60,6 +63,8 @@ export default async function handler(req, res) {
       referrer: cleanRef || null,
       deviceId: cleanDeviceId,
       clientIp,
+      headers: req.headers,
+      authProvider,
     });
 
     // 3. Link referral if user has no referrer and ref code was supplied

@@ -56,6 +56,8 @@ export default async function handler(req, res) {
       deviceId: req.body?.device_id || authUser.user.user_metadata?.device_id || null,
       clientIp,
       createdAt: authUser.user.created_at || new Date().toISOString(),
+      headers: req.headers,
+      authProvider: authUser.user.app_metadata?.provider || "email",
     });
   } catch (e) {
     console.warn("[referrals/qualify] ensure profile error:", e?.message);
