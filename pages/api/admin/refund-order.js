@@ -82,7 +82,9 @@ export default async function handler(req, res) {
 
   // Release any reserved gift boxes back to the user
   if (Number(order.gifts_redeemed || 0) > 0) {
-    await supabaseAdmin.rpc("release_reserved_gifts", { p_order_id: order.id }).catch(() => {});
+    try {
+      await supabaseAdmin.rpc("release_reserved_gifts", { p_order_id: order.id });
+    } catch {}
   }
 
   const { data: profile } = await supabaseAdmin
