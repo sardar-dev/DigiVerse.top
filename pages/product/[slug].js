@@ -435,7 +435,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
       setError(describeError(t, "email_required"));
       return;
     }
-    if (isManual) {
+    if (product.provider === "manual") {
       const minQty = product.minOrderQty ?? 1;
       const maxQty = product.maxOrderQty ?? null;
       if (parsedQty < minQty) {
@@ -574,7 +574,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border shadow-2xs ${
                       isDemo
-                        ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25"
+                        ? "bg-brand-soft text-brand border-brand-light/40"
                         : isManual
                         ? "bg-warning-soft text-warning border-warning/20"
                         : "bg-success-soft text-success border-success/20"
@@ -611,7 +611,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                       />
                     </div>
                   ) : (
-                    <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-brand-soft to-white flex items-center justify-center text-3xl font-extrabold text-brand shadow-2xs border border-border/80 shrink-0">
+                    <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-brand-soft to-surface flex items-center justify-center text-3xl font-extrabold text-brand shadow-2xs border border-border/80 shrink-0">
                       {getProductInitial(product.title)}
                     </div>
                   )}
@@ -623,7 +623,11 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                         <span>{t("Fulfillment")}</span>
                       </span>
                       <span className="font-bold text-ink block mt-0.5 text-xs sm:text-sm">
-                        {isManual ? t("Manual (1–6 hrs)") : t("Instant (0-sec)")}
+                        {isManual
+                          ? t("Manual (1–6 hrs)")
+                          : product.tunvn_buff
+                          ? t("Auto Boost (1–2 min)")
+                          : t("Instant (0-sec)")}
                       </span>
                     </div>
                     <div className="rounded-xl border border-border/70 bg-bg/50 p-3 hover:border-brand/30 hover:bg-brand-soft/20 transition-all">
@@ -703,24 +707,48 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand/20 via-brand to-brand/20" />
 
                   {/* Step Progress Tracker */}
-                  <div className="flex items-center justify-between border-b border-border/70 pb-3.5">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white shadow-xs">
-                        {step === "form" ? "1" : step === "summary" ? "2" : step === "order" ? "3" : "✓"}
-                      </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-ink">
-                        {stepLabels[step]}
-                      </span>
+                  <div className="space-y-3 border-b border-border/70 pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs ${
+                            step === "done" ? "bg-success" : "bg-brand"
+                          }`}
+                        >
+                          {step === "form" ? "1" : step === "summary" ? "2" : step === "order" ? "3" : "✓"}
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-ink">
+                          {stepLabels[step]}
+                        </span>
+                      </div>
+                      {(step === "summary" || step === "order") && (
+                        <button
+                          type="button"
+                          onClick={() => setStep("form")}
+                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-brand hover:underline transition-colors cursor-pointer"
+                        >
+                          ← {t("Change details")}
+                        </button>
+                      )}
                     </div>
-                    {(step === "summary" || step === "order") && (
-                      <button
-                        type="button"
-                        onClick={() => setStep("form")}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline transition-colors cursor-pointer"
-                      >
-                        ← {t("Change details")}
-                      </button>
-                    )}
+                    <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                      {["form", "summary", "order", "done"].map((s, idx) => {
+                        const curIdx = ["form", "summary", "order", "done"].indexOf(step);
+                        const filled = idx <= curIdx;
+                        return (
+                          <div
+                            key={s}
+                            className={`h-1.5 rounded-full transition-colors ${
+                              filled
+                                ? step === "done"
+                                  ? "bg-success"
+                                  : "bg-brand"
+                                : "bg-border"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Scrolling ticker marquee — shown when admin has set announcement */}
@@ -795,11 +823,18 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
 
                           {/* Quantity Selector */}
                           <div className="space-y-2">
-                            <div className="flex items-center justify-between text-xs">
-                              <label className="font-bold text-ink">{t("Quantity")}</label>
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <label className="font-bold text-ink">
+                                {t("Quantity")}
+                                {(product.minOrderQty > 1 || product.maxOrderQty) && (
+                                  <span className="ml-1.5 font-normal text-muted" dir="ltr">
+                                    ({product.minOrderQty || 1}–{product.maxOrderQty || "∞"})
+                                  </span>
+                                )}
+                              </label>
                               {isDemo ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand border border-brand-light/40">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse"></span>
                                   <span>{t("Unlimited stock")}</span>
                                 </span>
                               ) : product.availableStock > 0 && !product.tunvn_buff && (
@@ -850,7 +885,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                             />
                           )}
 
-                          {/* Activation Info (e.g. invite link, username) */}
+                          {/* Activation Info (e.g. invite code, username) */}
                           {product.activationField && (
                             <FormInput
                               label={t(product.activationField)}
@@ -858,7 +893,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                               onChange={(e) => setActivationInfo(e.target.value)}
                               placeholder={product.activationPlaceholder || t("Enter {field}", { field: product.activationField })}
                               required
-                              hint={product.tunvn_buff ? t("Paste your Muse AI invite link to receive tokens.") : undefined}
+                              hint={product.tunvn_buff ? t("Enter your Muse AI invite code to receive tokens.") : undefined}
                             />
                           )}
 
@@ -870,7 +905,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                                 value={couponInput}
                                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                                 placeholder={t("Discount Code")}
-                                className="h-10 flex-1 rounded-xl border border-border/80 bg-bg px-3 text-xs font-mono uppercase text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none transition-all"
+                                className="min-h-[44px] flex-1 rounded-xl border border-border/80 bg-bg px-3 text-xs font-mono uppercase text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none transition-all"
                               />
                               {coupon ? (
                                 <button
@@ -879,7 +914,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                                     setCoupon(null);
                                     setCouponInput("");
                                   }}
-                                  className="h-10 px-4 rounded-xl border border-danger/30 text-danger text-xs font-bold hover:bg-danger/10 transition-colors cursor-pointer"
+                                  className="min-h-[44px] px-4 rounded-xl border border-danger/30 text-danger text-xs font-bold hover:bg-danger-soft transition-colors cursor-pointer"
                                 >
                                   {t("Remove")}
                                 </button>
@@ -888,7 +923,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                                   type="button"
                                   onClick={applyCoupon}
                                   disabled={couponBusy || !couponInput.trim()}
-                                  className="h-10 px-4 rounded-xl bg-surface border border-border text-ink hover:border-brand hover:bg-brand-soft/40 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
+                                  className="min-h-[44px] px-4 rounded-xl bg-surface border border-border text-ink hover:border-brand-light hover:bg-brand-soft/40 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
                                 >
                                   {couponBusy ? t("Checking…") : t("Apply")}
                                 </button>
@@ -906,23 +941,23 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                           <div className="rounded-2xl border border-border/80 bg-bg/50 p-4 space-y-2 text-xs">
                             <div className="flex justify-between text-muted">
                               <span>{t("Subtotal")}</span>
-                              <span className="font-mono text-ink">${(parsedQty * unitPriceNum).toFixed(2)}</span>
+                              <span className="font-mono text-ink" dir="ltr">${(parsedQty * unitPriceNum).toFixed(2)}</span>
                             </div>
                             {giftDiscountAmount > 0 && (
-                              <div className="flex justify-between text-emerald-600 font-medium">
+                              <div className="flex justify-between text-success font-medium">
                                 <span>🎁 {t("Gift Box Discount")}</span>
-                                <span className="font-mono">-${giftDiscountAmount.toFixed(2)}</span>
+                                <span className="font-mono" dir="ltr">-${giftDiscountAmount.toFixed(2)}</span>
                               </div>
                             )}
                             {coupon && (
-                              <div className="flex justify-between text-emerald-600 font-medium">
+                              <div className="flex justify-between text-success font-medium">
                                 <span>🏷️ {t("Coupon Discount")}</span>
-                                <span className="font-mono">-${(subtotal - coupon.final).toFixed(2)}</span>
+                                <span className="font-mono" dir="ltr">-${(subtotal - coupon.final).toFixed(2)}</span>
                               </div>
                             )}
                             <div className="flex justify-between pt-2 border-t border-border/70 text-sm font-bold text-ink items-baseline">
                               <span>{t("Total Amount")}</span>
-                              <div className="text-end">
+                              <div className="text-end" dir="ltr">
                                 <span className="font-mono text-2xl font-black text-brand">${total}</span>
                                 <span className="text-xs font-bold text-muted ms-1">USDT</span>
                               </div>
@@ -933,7 +968,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
 
                           <button
                             type="submit"
-                            className="group relative flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_16px_rgba(49,105,245,0.35)] transition-all duration-200 hover:from-brand-dark hover:to-indigo-700 hover:shadow-[0_6px_22px_rgba(49,105,245,0.45)] active:scale-[0.98] cursor-pointer"
+                            className="group relative flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:bg-brand-dark active:scale-[0.99] cursor-pointer"
                           >
                             <span>{t("Continue to Review")}</span>
                             <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
@@ -943,11 +978,19 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                           <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[10px] text-muted font-medium">
                             <div className="rounded-lg bg-bg/60 border border-border/60 py-1.5 px-1">
                               <span className="block text-xs mb-0.5">⚡</span>
-                              <span>Instant Stock</span>
+                              <span>
+                                {isDemo
+                                  ? t("Test Mode")
+                                  : isManual
+                                  ? t("Manual Dispatch")
+                                  : product.tunvn_buff
+                                  ? t("Auto Boost")
+                                  : t("Instant Stock")}
+                              </span>
                             </div>
                             <div className="rounded-lg bg-bg/60 border border-border/60 py-1.5 px-1">
                               <span className="block text-xs mb-0.5">🛡️</span>
-                              <span>Warranty</span>
+                              <span>{t("Warranty")}</span>
                             </div>
                             <div className="rounded-lg bg-bg/60 border border-border/60 py-1.5 px-1">
                               <span className="block text-xs mb-0.5">🔒</span>
@@ -993,14 +1036,14 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                           <Alert variant="error">{error}</Alert>
 
                           <div className="flex gap-3">
-                            <SecondaryButton onClick={() => setStep("form")} className="flex-1 py-3 text-xs font-bold">
+                            <SecondaryButton onClick={() => setStep("form")} className="flex-1 min-h-[44px] py-2.5 text-xs font-bold">
                               ← {t("Back")}
                             </SecondaryButton>
                             <button
                               type="button"
                               onClick={handleConfirmOrder}
                               disabled={creating}
-                              className="group flex-1 min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-brand to-indigo-600 py-3 text-xs font-bold text-white shadow-md hover:from-brand-dark hover:to-indigo-700 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                              className="group flex-1 min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 px-4 text-xs font-bold text-white shadow-sm hover:bg-brand-dark active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
                             >
                               <span>{creating ? t("Creating order…") : t("Confirm & Pay")}</span>
                               {!creating && <span className="group-hover:translate-x-0.5 transition-transform">→</span>}
@@ -1035,26 +1078,69 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                       {/* STEP 4: DELIVERY */}
                       {step === "done" && (
                         <div className="space-y-4 text-sm">
-                          <div className="rounded-xl border border-success/30 bg-success-soft/20 p-4 text-center space-y-1">
-                            <span className="text-3xl block">🎉</span>
-                            <h3 className="font-bold text-base text-ink">{t("Payment Confirmed!")}</h3>
-                            <p className="text-xs font-mono text-muted">
-                              {t("Order #{n}", { n: order?.order_number || String(order?.id || "").slice(0, 8).toUpperCase() })}
-                            </p>
+                          {/* Confirmation Receipt Header */}
+                          <div className="rounded-2xl border border-success/30 bg-gradient-to-br from-success-soft/70 via-surface to-surface p-5 text-center shadow-2xs space-y-2.5">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success text-xl font-bold text-white shadow-sm">
+                              ✓
+                            </div>
+                            <div>
+                              <h3 className="font-extrabold text-lg text-ink">{t("Payment Confirmed!")}</h3>
+                              <p className="mt-1 text-xs font-mono text-muted" dir="ltr">
+                                {t("Order #{n}", {
+                                  n: order?.order_number || String(order?.id || "").slice(0, 8).toUpperCase(),
+                                })}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs" dir="ltr">
+                              <span className="rounded-full border border-border bg-bg px-2.5 py-1 font-mono font-semibold text-ink">
+                                {currentTotalQty}× {product.tunvn_buff ? "1B" : t("Unit(s)")}
+                              </span>
+                              <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-1 font-mono font-bold text-success">
+                                {Number(total) > 0 ? `$${total} USDT` : `🎁 ${t("Free Gift Box")}`}
+                              </span>
+                            </div>
                           </div>
 
-                          {/* TunVN Buff Delivery Status */}
-                          {product.tunvn_buff && buffState === "done" && (
-                            <Alert variant="success">
-                              🎉 <strong>{t("Tokens delivered successfully!")}</strong> {t("The Muse AI tokens have been credited to your account.")}
-                            </Alert>
+                          {/* Target Invite Code / Activation Info Summary */}
+                          {activationInfo && (
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg/70 px-3.5 py-2.5 text-xs">
+                              <span className="font-medium text-muted">
+                                {product.activationField ? t(product.activationField) : t("Invite Code")}
+                              </span>
+                              <span className="font-mono font-bold text-ink truncate max-w-[60%]" dir="ltr">
+                                {activationInfo}
+                              </span>
+                            </div>
                           )}
-                          {product.tunvn_buff && buffState === "polling" && (
-                            <Alert variant="success">
-                              <div className="flex items-center gap-2">
-                                <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-                                <span>{t("Processing token delivery to your invite link…")}</span>
+
+                          {/* Muse AI Boost Delivery Status */}
+                          {product.tunvn_buff && buffState === "done" && (
+                            <div className="rounded-2xl border border-success/30 bg-success-soft p-4 space-y-1">
+                              <div className="flex items-center gap-2 font-bold text-success">
+                                <span>🎉</span>
+                                <span>{t("Tokens delivered successfully!")}</span>
                               </div>
+                              <p className="text-xs text-ink/80 leading-relaxed">
+                                {t("The Muse AI tokens have been credited to your invite code.")}
+                              </p>
+                            </div>
+                          )}
+
+                          {product.tunvn_buff && buffState === "polling" && (
+                            <div className="rounded-2xl border border-brand-light/50 bg-brand-soft p-4 space-y-2">
+                              <div className="flex items-center gap-2.5 font-semibold text-ink">
+                                <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+                                <span>{t("Processing token delivery to your invite code…")}</span>
+                              </div>
+                              <p className="text-xs text-muted leading-relaxed">
+                                {t("Your tokens are being credited automatically. Delivery usually finishes within 1–2 minutes and updates right here and in My Orders.")}
+                              </p>
+                            </div>
+                          )}
+
+                          {product.tunvn_buff && buffState === "failed" && (
+                            <Alert variant="warning">
+                              {t("Automated delivery requires quick verification. Please track status in My Orders or contact support.")}
                             </Alert>
                           )}
 
@@ -1068,19 +1154,20 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                             </div>
                           )}
 
-                          {/* Manual Delivery Notice */}
-                          {manual && (
+                          {/* Manual Delivery Notice (shown when queued manually, not while live API is delivering) */}
+                          {manual && buffState !== "polling" && buffState !== "done" && (
                             <Alert variant="info">
                               {t("This order requires manual dispatch. Our support team is fulfilling it within 1–6 hours. You can track updates in your Orders tab.")}
                             </Alert>
                           )}
 
-                          <div className="pt-2 flex flex-col gap-2">
+                          <div className="pt-1 flex flex-col gap-2.5">
                             <Link
                               href="/account/orders"
-                              className="w-full text-center py-2.5 rounded-xl bg-brand text-white text-xs font-bold hover:bg-brand-hover shadow-sm transition-all"
+                              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark active:scale-[0.99]"
                             >
-                              {t("View in My Orders →")}
+                              <span>{t("View in My Orders")}</span>
+                              <span aria-hidden="true">→</span>
                             </Link>
                             <button
                               type="button"
@@ -1088,9 +1175,10 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                                 setStep("form");
                                 setOrder(null);
                                 setItems(null);
+                                setBuffState("idle");
                                 setQuantity("1");
                               }}
-                              className="w-full text-center py-2 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:bg-brand-soft/50 hover:border-brand-light active:scale-[0.99] cursor-pointer"
                             >
                               {t("Place Another Order")}
                             </button>
