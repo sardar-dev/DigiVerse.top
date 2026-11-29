@@ -1,7 +1,8 @@
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { verifyUsdtTopup } from "../../../lib/bscscan";
-import { getNetworkConfig } from "../../../lib/cryptoNetworks";
+import { getNetworkConfig, isLtcNetwork } from "../../../lib/cryptoNetworks";
+import { isLtcTxHashFormat, normalizeLtcTxHash, verifyLtcTransfer } from "../../../lib/ltcVerifier";
 import { claimTxHash, confirmTxHash, releaseTxHash } from "../../../lib/claimTxHash";
 import { frozenSeconds, recordWrongHash, isWrongHash, frozenResponse } from "../../../lib/hashLimit";
 import { notifyTelegramDeposit, notifyTelegramDepositIssue } from "../../../lib/telegram";
@@ -45,7 +46,10 @@ export default async function handler(req, res) {
   if (!invoice_id) {
     return res.status(400).json({ success: false, error: "invoice_required" });
   }
-  const tx_hash = String(rawTxHash).trim().toLowerCase();
+  const hintedLtc = isLtcNetwork(rawNetwork) || (!rawNetwork && isLtcTxHashFormat(rawTxHash));
+  const tx_hash = hintedLtc
+    ? normalizeLtcTxHash(rawTxHash) || String(rawTxHash).trim().toLowerCase()
+    : String(rawTxHash).trim().toLowerCase();
   const clientIp =
     (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
     req.socket?.remoteAddress ||
@@ -56,23 +60,33 @@ export default async function handler(req, res) {
   const frozen = await frozenSeconds(session.user.id);
   if (frozen > 0) return res.status(429).json(frozenResponse(frozen));
 
-  // The invoice must belong to this user and still be pending and
-  // unexpired. RLS already restricts SELECT to the owner, but we use
-  // the service-role client here (consistent with the rest of this
-  // route) and check user_id explicitly ourselves.
-  const { data: invoice, error: invErr } = await supabaseAdmin
+  // The invoice must belong to this user and still be pending (or awaiting_confirmations).
+  let { data: invoice, error: invErr } = await supabaseAdmin
     .from("wallet_deposit_invoices")
-    .select("id, user_id, requested_amount, unique_amount, status, expires_at")
+    .select("id, user_id, requested_amount, unique_amount, status, tx_hash, payment_network, ltc_expected_amount, expires_at")
     .eq("id", invoice_id)
     .single();
+  if (invErr && /ltc_expected_amount|payment_network/i.test(invErr.message || "")) {
+    ({ data: invoice, error: invErr } = await supabaseAdmin
+      .from("wallet_deposit_invoices")
+      .select("id, user_id, requested_amount, unique_amount, status, tx_hash, expires_at")
+      .eq("id", invoice_id)
+      .single());
+  }
 
   if (invErr || !invoice || invoice.user_id !== session.user.id) {
     return res.status(404).json({ success: false, error: "invoice_not_found" });
   }
-  if (invoice.status !== "pending") {
+
+  const isResumingAwaiting =
+    invoice.status === "awaiting_confirmations" &&
+    invoice.tx_hash &&
+    invoice.tx_hash.toLowerCase() === tx_hash;
+
+  if (invoice.status !== "pending" && !isResumingAwaiting) {
     return res.status(409).json({ success: false, error: "invoice_not_pending" });
   }
-  if (new Date(invoice.expires_at).getTime() < Date.now()) {
+  if (invoice.status === "pending" && new Date(invoice.expires_at).getTime() < Date.now()) {
     await supabaseAdmin
       .from("wallet_deposit_invoices")
       .update({ status: "expired" })
@@ -95,35 +109,96 @@ export default async function handler(req, res) {
     return res.status(410).json({ success: false, error: "invoice_expired" });
   }
 
-  // Atomic claim — the same hash can't be credited twice, reused on
-  // an order, or raced by a double-click, no matter its letter case.
-  const claim = await claimTxHash(tx_hash, "topup", invoice.id);
-  if (!claim.claimed) {
-    const lock = await recordWrongHash(session.user.id);
-    try {
-      await notifyTelegramDepositIssue({
-        email: session.user.email,
-        requestedAmount: invoice.requested_amount,
-        uniqueAmount: invoice.unique_amount,
-        network: selectedNet.networkName,
-        networkId: selectedNet.id,
-        token: selectedNet.token,
-        txHash: tx_hash,
-        error: "tx_already_used",
-        errorDetails: "Transaction hash was already claimed by another order or deposit.",
-        clientIp,
+  // Atomic claim — or resume ownership if this invoice is already awaiting LTC confirmations.
+  if (isResumingAwaiting) {
+    const { data: existingClaim } = await supabaseAdmin
+      .from("used_tx_hashes")
+      .select("used_by_type, used_by_id, status")
+      .eq("tx_hash", tx_hash)
+      .maybeSingle();
+    if (existingClaim && existingClaim.used_by_id !== invoice.id) {
+      return res.status(409).json({ success: false, error: "tx_already_used" });
+    }
+    if (!existingClaim) {
+      const claim = await claimTxHash(tx_hash, "topup", invoice.id);
+      if (!claim.claimed) return res.status(409).json({ success: false, error: "tx_already_used" });
+    }
+  } else {
+    const claim = await claimTxHash(tx_hash, "topup", invoice.id);
+    if (!claim.claimed) {
+      const lock = await recordWrongHash(session.user.id);
+      try {
+        await notifyTelegramDepositIssue({
+          email: session.user.email,
+          requestedAmount: invoice.requested_amount,
+          uniqueAmount: invoice.unique_amount,
+          network: selectedNet.networkName,
+          networkId: selectedNet.id,
+          token: selectedNet.token,
+          txHash: tx_hash,
+          error: "tx_already_used",
+          errorDetails: "Transaction hash was already claimed by another order or deposit.",
+          clientIp,
+        });
+      } catch {}
+      return res.status(409).json({
+        success: false,
+        error: lock ? "too_many_attempts" : "tx_already_used",
+        ...(lock ? { retry_after: lock } : {}),
       });
-    } catch {}
-    return res.status(409).json({
-      success: false,
-      error: lock ? "too_many_attempts" : "tx_already_used",
-      ...(lock ? { retry_after: lock } : {}),
-    });
+    }
   }
 
-  const verdict = await verifyUsdtTopup({ txHash: tx_hash, networkKey: rawNetwork });
+  const isLtcInvoice = hintedLtc || invoice.payment_network === "ltc";
+  let verdict;
+  if (isLtcInvoice) {
+    if (!Number(invoice.ltc_expected_amount)) {
+      verdict = { ok: false, reason: "ltc_quote_missing" };
+    } else {
+      verdict = await verifyLtcTransfer({
+        txHash: tx_hash,
+        expectedLtcAmount: invoice.ltc_expected_amount,
+        expectedUsdAmount: invoice.requested_amount,
+      });
+    }
+  } else {
+    verdict = await verifyUsdtTopup({ txHash: tx_hash, networkKey: rawNetwork });
+  }
+
   if (!verdict.ok) {
+    if (verdict.reason === "awaiting_confirmations" && isLtcInvoice) {
+      await supabaseAdmin
+        .from("wallet_deposit_invoices")
+        .update({ status: "awaiting_confirmations", tx_hash, payment_network: "ltc" })
+        .eq("id", invoice.id);
+      return res.status(202).json({
+        success: false,
+        awaiting_confirmations: true,
+        error: "awaiting_confirmations",
+        confirmations: verdict.confirmations ?? 0,
+        required_confirmations: verdict.required_confirmations ?? 1,
+        network: "ltc",
+        tx_hash,
+      });
+    }
+
+    if (isResumingAwaiting && verdict.reason === "chain_lookup_failed") {
+      return res.status(202).json({
+        success: false,
+        awaiting_confirmations: true,
+        error: "chain_lookup_failed",
+        network: "ltc",
+        tx_hash,
+      });
+    }
+
     await releaseTxHash(tx_hash);
+    if (isResumingAwaiting) {
+      await supabaseAdmin
+        .from("wallet_deposit_invoices")
+        .update({ status: "pending", tx_hash: null })
+        .eq("id", invoice.id);
+    }
     const lock = isWrongHash(verdict.reason) ? await recordWrongHash(session.user.id) : 0;
     if (verdict.reason === "wrong_recipient" || verdict.reason === "tx_failed") {
       try {
@@ -147,16 +222,17 @@ export default async function handler(req, res) {
     return res.status(lock ? 429 : 202).json({
       success: false,
       error: lock ? "too_many_attempts" : verdict.reason,
+      ...(verdict.confirmations !== undefined ? { confirmations: verdict.confirmations } : {}),
+      ...(verdict.required_confirmations !== undefined
+        ? { required_confirmations: verdict.required_confirmations }
+        : {}),
       ...(lock ? { retry_after: lock } : {}),
     });
   }
 
-  // The core fix: the on-chain amount must match THIS invoice's
-  // unique amount, not just "any positive USDT transfer we can find
-  // a hash for." A transaction for any other amount — including a
-  // stranger's real deposit sitting in the mempool — simply isn't a
-  // match for this invoice and credits nothing.
-  if (Math.abs(verdict.amount - Number(invoice.unique_amount)) > AMOUNT_TOLERANCE) {
+  // For EVM USD stablecoins, match exact invoice USD figure tightly;
+  // LTC tolerance was already verified against invoice.ltc_expected_amount in verifyLtcTransfer.
+  if (!isLtcInvoice && Math.abs(verdict.amount - Number(invoice.unique_amount)) > AMOUNT_TOLERANCE) {
     await releaseTxHash(tx_hash);
     const lock = await recordWrongHash(session.user.id);
     const verifiedNet = getNetworkConfig(verdict.network || rawNetwork);
@@ -188,13 +264,13 @@ export default async function handler(req, res) {
 
   await confirmTxHash(tx_hash);
 
-  // Atomically claim and close the pending invoice before crediting balance
+  // Atomically claim and close the pending/awaiting invoice before crediting balance
   // so two concurrent requests with different hashes cannot double-credit one invoice.
   const { data: matchedInvoice, error: matchErr } = await supabaseAdmin
     .from("wallet_deposit_invoices")
     .update({ status: "matched", tx_hash })
     .eq("id", invoice.id)
-    .eq("status", "pending")
+    .in("status", ["pending", "awaiting_confirmations"])
     .select("id")
     .maybeSingle();
 
@@ -247,7 +323,7 @@ export default async function handler(req, res) {
     await notifyTelegramDeposit({
       email: customerEmail,
       amount: creditAmount,
-      uniqueAmount: Number(invoice.unique_amount),
+      uniqueAmount: isLtcInvoice ? Number(invoice.ltc_expected_amount) : Number(invoice.unique_amount),
       networkId: verdict.network || verifiedNet.id,
       network: verdict.networkName || verifiedNet.networkName,
       token: verdict.token || verifiedNet.token,

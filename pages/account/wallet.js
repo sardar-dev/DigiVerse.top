@@ -12,13 +12,14 @@ import { EmptyState } from "../../components/ui/States";
 import CopyButton, { StepBadge } from "../../components/ui/CopyButton";
 import Link from "next/link";
 import { useT, intlLocale } from "../../lib/i18n";
-import { CRYPTO_NETWORKS, DEFAULT_NETWORK_ID, getNetworkConfig } from "../../lib/cryptoNetworks";
+import { CRYPTO_NETWORKS, DEFAULT_NETWORK_ID, getNetworkConfig, isLtcNetwork } from "../../lib/cryptoNetworks";
 import CryptoBadge from "../../components/ui/CryptoBadge";
 
 export default function Wallet() {
   const { t, locale } = useT();
   const [selectedNetwork, setSelectedNetwork] = useState(DEFAULT_NETWORK_ID);
   const currentNet = getNetworkConfig(selectedNetwork);
+  const isLtcSelected = isLtcNetwork(selectedNetwork);
   const [session, setSession] = useState(null);
   const [balance, setBalance] = useState(null);
   const [ledger, setLedger] = useState([]);
@@ -27,20 +28,29 @@ export default function Wallet() {
 
   // Deposit flow: request-amount -> invoice -> pay -> submit tx hash
   const [requestAmount, setRequestAmount] = useState("");
-  const [invoice, setInvoice] = useState(null); // { id, amount, expires_at, payout_wallet }
+  const [invoice, setInvoice] = useState(null); // { id, amount, requested_amount, expires_at, payout_wallet, ltc_payout_wallet }
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [txHash, setTxHash] = useState("");
   const [status, setStatus] = useState("idle"); // idle | requesting | verifying | done | error
   const [message, setMessage] = useState("");
   const [lastDeposit, setLastDeposit] = useState(null);
+  const [ltcQuote, setLtcQuote] = useState({
+    loading: false,
+    ltc_amount: null,
+    ltc_rate_usd: null,
+    required_confirmations: 1,
+    payout_wallet: "",
+    error: "",
+  });
+  const [awaitingConf, setAwaitingConf] = useState(null); // { confirmations, required_confirmations, tx_hash }
 
   useEffect(() => {
     load();
   }, []);
 
   useEffect(() => {
-    if (!invoice) return;
+    if (!invoice || awaitingConf) return;
     const tick = () => {
       const left = Math.max(0, Math.floor((new Date(invoice.expires_at).getTime() - Date.now()) / 1000));
       setSecondsLeft(left);
@@ -48,7 +58,119 @@ export default function Wallet() {
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [invoice]);
+  }, [invoice, awaitingConf]);
+
+  const activeWalletAddress = isLtcSelected
+    ? ltcQuote.payout_wallet || invoice?.ltc_payout_wallet || ""
+    : invoice?.payout_wallet || "";
+
+  useEffect(() => {
+    if (!activeWalletAddress) {
+      setQrDataUrl("");
+      return;
+    }
+    QRCode.toDataURL(activeWalletAddress, { margin: 1, width: 180 })
+      .then(setQrDataUrl)
+      .catch(() => {});
+  }, [activeWalletAddress]);
+
+  // Fetch / lock LTC deposit quote whenever Litecoin is selected on an active invoice
+  useEffect(() => {
+    if (!invoice?.id || !isLtcSelected) return;
+    if (ltcQuote.ltc_amount && ltcQuote.payout_wallet) return;
+
+    let cancelled = false;
+    setLtcQuote((q) => ({ ...q, loading: true, error: "" }));
+    fetch("/api/crypto/ltc-quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invoice_id: invoice.id }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (d?.success) {
+          setLtcQuote({
+            loading: false,
+            ltc_amount: Number(d.ltc_amount),
+            ltc_rate_usd: Number(d.ltc_rate_usd),
+            required_confirmations: Number(d.required_confirmations || 1),
+            payout_wallet: d.payout_wallet || "",
+            error: "",
+          });
+        } else {
+          setLtcQuote((q) => ({ ...q, loading: false, error: d?.error || "ltc_price_unavailable" }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLtcQuote((q) => ({ ...q, loading: false, error: "ltc_price_unavailable" }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [invoice?.id, isLtcSelected, ltcQuote.ltc_amount, ltcQuote.payout_wallet]);
+
+  // Auto-poll confirmations every 15s while a Litecoin top-up is waiting in mempool/blocks
+  useEffect(() => {
+    if (!awaitingConf?.tx_hash || !invoice?.id) return;
+    let stopped = false;
+
+    async function checkConf() {
+      try {
+        const res = await fetch("/api/wallet/topup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tx_hash: awaitingConf.tx_hash,
+            invoice_id: invoice.id,
+            network: selectedNetwork,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (stopped) return;
+        if (data.success) {
+          const credited = Number(data.credited || 0);
+          const newBal = (balance ?? 0) + credited;
+          setAwaitingConf(null);
+          setLastDeposit({
+            amount: credited,
+            newBalance: newBal,
+            time: new Date(),
+          });
+          setStatus("done");
+          setMessage(t("Credited ${amount}.", { amount: credited.toFixed(2) }));
+          setTxHash("");
+          setInvoice(null);
+          setQrDataUrl("");
+          load();
+        } else if (data.awaiting_confirmations) {
+          setAwaitingConf((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  confirmations: data.confirmations ?? prev.confirmations,
+                  required_confirmations: data.required_confirmations ?? prev.required_confirmations,
+                }
+              : prev
+          );
+        } else if (data.error && data.error !== "chain_lookup_failed") {
+          setAwaitingConf(null);
+          setStatus("error");
+          setMessage(describeError(data.error, data, t));
+        }
+      } catch {}
+    }
+
+    const first = setTimeout(checkConf, 8000);
+    const iv = setInterval(checkConf, 15000);
+    return () => {
+      stopped = true;
+      clearTimeout(first);
+      clearInterval(iv);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingConf?.tx_hash, invoice?.id, selectedNetwork]);
 
   async function load() {
     const {
@@ -66,7 +188,7 @@ export default function Wallet() {
       .single();
     setBalance(Number(data?.balance || 0));
 
-    const [{ data: topups }, { data: adjustments }, { data: spentOrders }] = await Promise.all([
+    const [{ data: topups }, { data: adjustments }, { data: spentOrders }, { data: awaitingInvs }] = await Promise.all([
       supabase
         .from("wallet_topups")
         .select("id, amount, created_at")
@@ -83,7 +205,42 @@ export default function Wallet() {
         .eq("paid_with", "wallet_balance")
         .order("created_at", { ascending: false })
         .limit(50),
+      supabase
+        .from("wallet_deposit_invoices")
+        .select("*")
+        .eq("status", "awaiting_confirmations")
+        .order("created_at", { ascending: false })
+        .limit(1),
     ]);
+
+    if (awaitingInvs && awaitingInvs[0] && awaitingInvs[0].tx_hash) {
+      const inv = awaitingInvs[0];
+      setSelectedNetwork(inv.payment_network || "ltc");
+      setInvoice({
+        id: inv.id,
+        amount: Number(inv.unique_amount),
+        requested_amount: Number(inv.requested_amount),
+        expires_at: inv.expires_at,
+        payout_wallet: "",
+        ltc_payout_wallet: "",
+      });
+      setTxHash(inv.tx_hash);
+      if (inv.ltc_expected_amount) {
+        setLtcQuote({
+          loading: false,
+          ltc_amount: Number(inv.ltc_expected_amount),
+          ltc_rate_usd: inv.ltc_rate_usd ? Number(inv.ltc_rate_usd) : null,
+          required_confirmations: Number(inv.requested_amount) < 2 ? 1 : 2,
+          payout_wallet: "",
+          error: "",
+        });
+      }
+      setAwaitingConf({
+        confirmations: 0,
+        required_confirmations: Number(inv.requested_amount) < 2 ? 1 : 2,
+        tx_hash: inv.tx_hash,
+      });
+    }
 
     const entries = [
       ...(topups || []).map((tp) => ({
@@ -126,10 +283,21 @@ export default function Wallet() {
       setMessage(describeInvoiceError(data.error, t));
       return;
     }
-    setInvoice({ ...data.invoice, payout_wallet: data.payout_wallet });
-    QRCode.toDataURL(data.payout_wallet, { margin: 1, width: 180 })
-      .then(setQrDataUrl)
-      .catch(() => {});
+    setInvoice({
+      ...data.invoice,
+      requested_amount: Number(requestAmount),
+      payout_wallet: data.payout_wallet,
+      ltc_payout_wallet: data.ltc_payout_wallet || "",
+    });
+    setLtcQuote({
+      loading: false,
+      ltc_amount: null,
+      ltc_rate_usd: null,
+      required_confirmations: Number(requestAmount) < 2 ? 1 : 2,
+      payout_wallet: data.ltc_payout_wallet || "",
+      error: "",
+    });
+    setAwaitingConf(null);
   }
 
   function cancelInvoice() {
@@ -138,6 +306,15 @@ export default function Wallet() {
     setTxHash("");
     setMessage("");
     setStatus("idle");
+    setAwaitingConf(null);
+    setLtcQuote({
+      loading: false,
+      ltc_amount: null,
+      ltc_rate_usd: null,
+      required_confirmations: 1,
+      payout_wallet: "",
+      error: "",
+    });
   }
 
   async function submitTopup() {
@@ -152,6 +329,7 @@ export default function Wallet() {
     if (data.success) {
       const credited = Number(data.credited || 0);
       const newBal = (balance ?? 0) + credited;
+      setAwaitingConf(null);
       setLastDeposit({
         amount: credited,
         newBalance: newBal,
@@ -163,13 +341,22 @@ export default function Wallet() {
       setInvoice(null);
       setQrDataUrl("");
       load();
+    } else if (data.awaiting_confirmations) {
+      setStatus("idle");
+      setMessage("");
+      setAwaitingConf({
+        confirmations: data.confirmations ?? 0,
+        required_confirmations:
+          data.required_confirmations ?? ltcQuote.required_confirmations ?? 1,
+        tx_hash: data.tx_hash || txHash,
+      });
     } else {
       setStatus("error");
       setMessage(describeError(data.error, data, t));
     }
   }
 
-  const expired = secondsLeft === 0;
+  const expired = secondsLeft === 0 && !awaitingConf;
 
   // Totals calculated from ledger
   const totalAdded = ledger.filter((e) => e.kind === "topup").reduce((n, e) => n + e.amount, 0);
@@ -484,7 +671,7 @@ export default function Wallet() {
                           {t("Choose Payment Option")}
                         </label>
                         <span className="text-[11px] text-muted font-medium bg-bg px-2.5 py-0.5 rounded-full border border-border">
-                          {t("Same address on all chains")}
+                          {isLtcSelected ? t("Dedicated LTC address") : t("Same address on all EVM chains")}
                         </span>
                       </div>
 
@@ -496,11 +683,12 @@ export default function Wallet() {
                             <button
                               key={net.id}
                               type="button"
+                              disabled={Boolean(awaitingConf)}
                               onClick={() => {
                                 setSelectedNetwork(net.id);
                                 setMessage("");
                               }}
-                              className={`group relative flex items-center justify-between rounded-xl border p-3 text-left transition-all duration-150 ${
+                              className={`group relative flex items-center justify-between rounded-xl border p-3 text-left transition-all duration-150 disabled:opacity-60 ${
                                 active
                                   ? "border-brand bg-brand-soft/50 ring-2 ring-brand/30 shadow-xs"
                                   : "border-border bg-surface hover:border-brand-light hover:bg-brand-soft/10"
@@ -572,14 +760,43 @@ export default function Wallet() {
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5">
                             <CryptoBadge networkId={currentNet.id} size="sm" />
-                            <span className="font-mono text-3xl font-semibold text-ink" dir="ltr">
-                              ${invoice.amount.toFixed(4)} <span className="text-sm font-medium text-muted">{currentNet.token}</span>
-                            </span>
+                            <div>
+                              <span className="font-mono text-2xl sm:text-3xl font-semibold text-ink" dir="ltr">
+                                {isLtcSelected
+                                  ? ltcQuote.loading
+                                    ? t("Calculating…")
+                                    : ltcQuote.ltc_amount
+                                    ? Number(ltcQuote.ltc_amount).toFixed(6)
+                                    : "—"
+                                  : `$${invoice.amount.toFixed(4)}`}{" "}
+                                <span className="text-sm font-medium text-muted">{currentNet.token}</span>
+                              </span>
+                              {isLtcSelected && ltcQuote.ltc_amount && (
+                                <div className="text-[11px] text-muted mt-0.5" dir="ltr">
+                                  ≈ ${invoice.amount.toFixed(4)} USD · {ltcQuote.required_confirmations}{" "}
+                                  {ltcQuote.required_confirmations === 1 ? t("confirmation") : t("confirmations")}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <CopyButton value={String(invoice.amount)} label={t("Copy amount")} />
+                          {(!isLtcSelected || ltcQuote.ltc_amount) && (
+                            <CopyButton
+                              value={
+                                isLtcSelected && ltcQuote.ltc_amount
+                                  ? Number(ltcQuote.ltc_amount).toFixed(6)
+                                  : String(invoice.amount)
+                              }
+                              label={t("Copy amount")}
+                            />
+                          )}
                         </div>
+                        {isLtcSelected && ltcQuote.error && (
+                          <p className="mt-2 text-xs text-danger">{describeError(ltcQuote.error, null, t)}</p>
+                        )}
                         <p className="mt-2 text-xs text-muted">
-                          {t("Any other amount can't be matched automatically — it must be exact.")}
+                          {isLtcSelected
+                            ? t("Send this exact LTC figure (network fees not deducted). Usually confirms in 1–5 minutes.")
+                            : t("Any other amount can't be matched automatically — it must be exact.")}
                         </p>
                       </div>
 
@@ -592,23 +809,35 @@ export default function Wallet() {
                           />
                         )}
                         <div className="w-full flex-1 space-y-2">
-                          <div className="text-xs text-muted">{t("To this address (Same for all networks)")}</div>
+                          <div className="text-xs text-muted">
+                            {isLtcSelected
+                              ? t("To this Litecoin (LTC) address")
+                              : t("To this address (Same for all EVM networks)")}
+                          </div>
                           <p dir="ltr" className="break-all rounded-lg bg-bg p-3 font-mono text-xs text-ink">
-                            {invoice.payout_wallet}
+                            {activeWalletAddress || "…"}
                           </p>
-                          <CopyButton value={invoice.payout_wallet} label={t("Copy address")} />
+                          {activeWalletAddress && (
+                            <CopyButton value={activeWalletAddress} label={t("Copy address")} />
+                          )}
                         </div>
                       </div>
 
-                      <p
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${
-                          expired ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning"
-                        }`}
-                      >
-                        {expired
-                          ? t("This amount has expired — request a new one.")
-                          : t("⏱ Expires in {time}", { time: formatCountdown(secondsLeft ?? 0) })}
-                      </p>
+                      {awaitingConf ? (
+                        <p className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
+                          🛡️ {t("Transaction detected — locked until blockchain confirms")}
+                        </p>
+                      ) : (
+                        <p
+                          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${
+                            expired ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning"
+                          }`}
+                        >
+                          {expired
+                            ? t("This amount has expired — request a new one.")
+                            : t("⏱ Expires in {time}", { time: formatCountdown(secondsLeft ?? 0) })}
+                        </p>
+                      )}
                     </div>
 
                     {/* Step 2 */}
@@ -621,17 +850,41 @@ export default function Wallet() {
                           <FormInput
                             label={t("Transaction hash")}
                             value={txHash}
-                            onChange={(e) => setTxHash(e.target.value)}
-                            placeholder="0x…"
-                            className="font-mono text-xs" dir="ltr"
+                            onChange={(e) => setTxHash(e.target.value.trim())}
+                            placeholder={isLtcSelected ? t("Paste 64-character Litecoin TxID…") : "0x…"}
+                            className="font-mono text-xs"
+                            dir="ltr"
+                            disabled={Boolean(awaitingConf)}
                           />
+                          {awaitingConf && (
+                            <div className="rounded-xl border border-brand/30 bg-brand-soft p-3.5 text-xs space-y-1.5">
+                              <div className="flex items-center justify-between gap-2 font-bold text-brand">
+                                <span className="flex items-center gap-2">
+                                  <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent flex-shrink-0" />
+                                  {t("Litecoin transaction detected!")}
+                                </span>
+                                <span className="rounded-full bg-surface px-2.5 py-0.5 font-mono border border-brand/20" dir="ltr">
+                                  {awaitingConf.confirmations}/{awaitingConf.required_confirmations}
+                                </span>
+                              </div>
+                              <p className="text-ink/80 leading-relaxed">
+                                {t("Waiting for {req} blockchain confirmation(s) (~1–5 minutes). Checking automatically every 15s and crediting your wallet as soon as confirmed.", {
+                                  req: awaitingConf.required_confirmations,
+                                })}
+                              </p>
+                            </div>
+                          )}
                           <Alert variant={status === "error" ? "error" : "success"}>{message}</Alert>
                           <PrimaryButton
                             onClick={submitTopup}
-                            disabled={!txHash || status === "verifying"}
+                            disabled={!txHash || status === "verifying" || (isLtcSelected && !ltcQuote.ltc_amount)}
                             className="w-full"
                           >
-                            {status === "verifying" ? t("Checking…") : t("I've sent it — verify payment")}
+                            {status === "verifying"
+                              ? t("Checking…")
+                              : awaitingConf
+                              ? t("Check Confirmation Status Now")
+                              : t("I've sent it — verify payment")}
                           </PrimaryButton>
                         </div>
                       </div>
@@ -833,7 +1086,17 @@ function describeError(code, data, t) {
     case "wrong_recipient":
       return t("That transaction wasn't a valid transfer to our wallet in the expected token or network.");
     case "awaiting_confirmations":
-      return t("Payment seen, waiting for more confirmations — try again shortly.");
+      return t("Payment seen, waiting for blockchain confirmations — we'll credit automatically.");
+    case "ltc_not_configured":
+    case "ltc_wallet_missing":
+      return t("Litecoin deposits are temporarily unavailable. Please choose USDT or USDC.");
+    case "ltc_price_unavailable":
+    case "ltc_quote_missing":
+      return t("Couldn't lock Litecoin exchange rate right now — please try again.");
+    case "invalid_tx_hash":
+      return t("That transaction hash format looks invalid. Double-check and paste the full TxID.");
+    case "amount_too_low":
+      return t("The amount received is below the quoted LTC amount.");
     case "tx_already_used":
       return t("That transaction hash was already used.");
     case "amount_mismatch":

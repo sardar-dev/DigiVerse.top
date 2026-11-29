@@ -106,20 +106,22 @@ export default async function handler(req, res) {
 
   for (const i of invoices) {
     if (i.status === "matched") continue; // already shown as a credited top-up
+    const confirming = i.status === "awaiting_confirmations";
     const expired =
-      i.status === "expired" ||
-      i.status === "cancelled" ||
-      (i.status === "pending" && new Date(i.expires_at).getTime() < now);
+      !confirming &&
+      (i.status === "expired" ||
+        i.status === "cancelled" ||
+        (i.status === "pending" && new Date(i.expires_at).getTime() < now));
     rows.push({
       id: `i-${i.id}`,
       source: "wallet_topup",
       state: expired ? "expired" : "pending",
-      label: expired ? "Expired" : "Awaiting payment",
+      label: confirming ? "Confirming on-chain" : expired ? "Expired" : "Awaiting payment",
       email: emailOf(i),
       amount: Number(i.requested_amount),
       exact: Number(i.unique_amount),
-      note: "Wallet top-up (not paid)",
-      tx_hash: null,
+      note: confirming ? "Wallet top-up (confirming)" : "Wallet top-up (not paid)",
+      tx_hash: confirming ? i.tx_hash || null : null,
       created_at: i.created_at,
     });
   }

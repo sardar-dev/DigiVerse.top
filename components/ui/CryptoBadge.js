@@ -13,6 +13,7 @@ const ICONS = {
   usdc_polygon: { coin: "/crypto/usdc.svg", net: "/crypto/polygon.svg", alt: "USDC on Polygon" },
   usdc_base: { coin: "/crypto/usdc.svg", net: "/crypto/base.svg", alt: "USDC on Base" },
   usdc_bep20: { coin: "/crypto/usdc.svg", net: "/crypto/bsc.svg", alt: "USDC on BSC" },
+  ltc: { coin: "/crypto/ltc.svg", net: null, alt: "Litecoin (LTC)" },
 };
 
 export default function CryptoBadge({ networkId, size = "md", className = "" }) {
@@ -21,7 +22,7 @@ export default function CryptoBadge({ networkId, size = "md", className = "" }) 
 
   return (
     <div className={`relative inline-flex flex-shrink-0 items-center justify-center ${className}`}>
-      {/* Primary Token Icon (USDT / USDC) */}
+      {/* Primary Token Icon */}
       <img
         src={icon.coin}
         alt={icon.alt}
@@ -30,16 +31,18 @@ export default function CryptoBadge({ networkId, size = "md", className = "" }) 
         height={s.coinDim}
         loading="eager"
       />
-      {/* Network Mini-Badge Overlay (Polygon / Base / BSC) */}
-      <img
-        src={icon.net}
-        alt=""
-        aria-hidden="true"
-        className={`absolute ${s.net} rounded-full border-2 border-surface bg-surface shadow-xs`}
-        width={s.netDim}
-        height={s.netDim}
-        loading="eager"
-      />
+      {/* Network Mini-Badge Overlay for EVM chains */}
+      {icon.net && (
+        <img
+          src={icon.net}
+          alt=""
+          aria-hidden="true"
+          className={`absolute ${s.net} rounded-full border-2 border-surface bg-surface shadow-xs`}
+          width={s.netDim}
+          height={s.netDim}
+          loading="eager"
+        />
+      )}
     </div>
   );
 }

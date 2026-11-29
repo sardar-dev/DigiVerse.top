@@ -5,6 +5,7 @@ import { useT } from "../../lib/i18n";
 
 const STATUS_STYLES = {
   pending_payment: { label: "Awaiting payment", cls: "bg-warning-soft text-warning" },
+  awaiting_confirmations: { label: "Confirming on-chain", cls: "bg-brand-soft text-brand" },
   payment_submitted: { label: "Verifying payment", cls: "bg-brand-soft text-brand" },
   paid: { label: "Paid — fulfilling", cls: "bg-brand-soft text-brand" },
   fulfilling: { label: "Fulfilling", cls: "bg-brand-soft text-brand" },

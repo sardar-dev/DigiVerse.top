@@ -73,6 +73,7 @@ export default async function handler(req, res) {
           expires_at: data.expires_at,
         },
         payout_wallet: process.env.PAYOUT_WALLET_ADDRESS || "",
+        ltc_payout_wallet: process.env.LTC_PAYOUT_WALLET_ADDRESS || "",
       });
     }
 

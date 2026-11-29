@@ -7,7 +7,7 @@ import { PrimaryButton, SecondaryButton, LinkButton } from "./ui/Button";
 import { FormInput } from "./ui/FormInput";
 import CopyButton, { StepBadge } from "./ui/CopyButton";
 import { useT } from "../lib/i18n";
-import { CRYPTO_NETWORKS, DEFAULT_NETWORK_ID, getNetworkConfig } from "../lib/cryptoNetworks";
+import { CRYPTO_NETWORKS, DEFAULT_NETWORK_ID, getNetworkConfig, isLtcNetwork } from "../lib/cryptoNetworks";
 import CryptoBadge from "./ui/CryptoBadge";
 
 // Used both in the checkout modal (fresh order) and on /account/orders
@@ -16,15 +16,35 @@ import CryptoBadge from "./ui/CryptoBadge";
 // the order is fulfilled.
 export default function PaymentPanel({ order, product, onDone, onBack }) {
   const { t } = useT();
-  const [method, setMethod] = useState(null); // 'wallet' | 'onchain' | null
-  const [selectedNetwork, setSelectedNetwork] = useState(DEFAULT_NETWORK_ID);
+  const initialResumingConf =
+    order?.status === "awaiting_confirmations" && order?.tx_hash
+      ? {
+          confirmations: 0,
+          required_confirmations: Number(order.expected_amount || order.total || 0) < 2 ? 1 : 2,
+          tx_hash: order.tx_hash,
+        }
+      : null;
+
+  const [method, setMethod] = useState(initialResumingConf ? "onchain" : null); // 'wallet' | 'onchain' | null
+  const [selectedNetwork, setSelectedNetwork] = useState(
+    initialResumingConf ? order.payment_network || "ltc" : DEFAULT_NETWORK_ID
+  );
   const [balance, setBalance] = useState(null);
   const [sessionUser, setSessionUser] = useState(null);
   const [walletLoginPrompt, setWalletLoginPrompt] = useState(false);
-  const [txHash, setTxHash] = useState("");
+  const [txHash, setTxHash] = useState(initialResumingConf?.tx_hash || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [qrDataUrl, setQrDataUrl] = useState("");
+  const [ltcQuote, setLtcQuote] = useState({
+    loading: false,
+    ltc_amount: order?.ltc_expected_amount ? Number(order.ltc_expected_amount) : null,
+    ltc_rate_usd: order?.ltc_rate_usd ? Number(order.ltc_rate_usd) : null,
+    required_confirmations: Number(order?.expected_amount || order?.total || 0) < 2 ? 1 : 2,
+    payout_wallet: order?.ltc_payout_wallet || "",
+    error: "",
+  });
+  const [awaitingConf, setAwaitingConf] = useState(initialResumingConf);
   const [telegramLink, setTelegramLink] = useState("https://t.me/digiverse_top");
   const [timeLeft, setTimeLeft] = useState(() => {
     if (!order?.created_at) return 30 * 60;
@@ -81,9 +101,6 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
         .single();
       setBalance(Number(data?.balance || 0));
     })();
-    QRCode.toDataURL(order.payout_wallet, { margin: 1, width: 180 })
-      .then(setQrDataUrl)
-      .catch(() => {});
 
     fetch("/api/settings")
       .then((r) => r.json())
@@ -95,9 +112,110 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
         }
       })
       .catch(() => {});
-  }, [order.payout_wallet]);
+  }, []);
+
+  const isLtcSelected = isLtcNetwork(selectedNetwork);
+  const activeWalletAddress = isLtcSelected
+    ? ltcQuote.payout_wallet || ""
+    : order.payout_wallet || "";
 
   useEffect(() => {
+    if (!activeWalletAddress) {
+      setQrDataUrl("");
+      return;
+    }
+    QRCode.toDataURL(activeWalletAddress, { margin: 1, width: 180 })
+      .then(setQrDataUrl)
+      .catch(() => {});
+  }, [activeWalletAddress]);
+
+  // Fetch / lock live LTC quote whenever customer selects Litecoin on-chain
+  useEffect(() => {
+    const isDemoOrder = Number(order?.product_id) === -99 || Number(product?.id) === -99;
+    if (method !== "onchain" || !isLtcSelected || isDemoOrder || !order?.id) return;
+    if (ltcQuote.ltc_amount && ltcQuote.payout_wallet) return;
+
+    let cancelled = false;
+    setLtcQuote((q) => ({ ...q, loading: true, error: "" }));
+    fetch("/api/crypto/ltc-quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: order.id }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (d?.success) {
+          setLtcQuote({
+            loading: false,
+            ltc_amount: Number(d.ltc_amount),
+            ltc_rate_usd: Number(d.ltc_rate_usd),
+            required_confirmations: Number(d.required_confirmations || 1),
+            payout_wallet: d.payout_wallet || "",
+            error: "",
+          });
+        } else {
+          setLtcQuote((q) => ({ ...q, loading: false, error: d?.error || "ltc_price_unavailable" }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLtcQuote((q) => ({ ...q, loading: false, error: "ltc_price_unavailable" }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [method, isLtcSelected, order?.id, order?.product_id, product?.id, ltcQuote.ltc_amount, ltcQuote.payout_wallet]);
+
+  // Auto-poll blockchain confirmations every 15s once mempool LTC tx is detected
+  useEffect(() => {
+    if (!awaitingConf?.tx_hash || !order?.id) return;
+    let stopped = false;
+
+    async function checkConf() {
+      try {
+        const res = await fetch("/api/orders/verify-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_id: order.id,
+            tx_hash: awaitingConf.tx_hash,
+            network: selectedNetwork,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (stopped) return;
+        if (data.success) {
+          setAwaitingConf(null);
+          onDone({ items: data.items, manual: data.manual });
+        } else if (data.awaiting_confirmations) {
+          setAwaitingConf((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  confirmations: data.confirmations ?? prev.confirmations,
+                  required_confirmations: data.required_confirmations ?? prev.required_confirmations,
+                }
+              : prev
+          );
+        } else if (data.error && data.error !== "chain_lookup_failed") {
+          setAwaitingConf(null);
+          setError(data.message || describeError(t, data.error, data));
+        }
+      } catch {}
+    }
+
+    const first = setTimeout(checkConf, 8000);
+    const iv = setInterval(checkConf, 15000);
+    return () => {
+      stopped = true;
+      clearTimeout(first);
+      clearInterval(iv);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingConf?.tx_hash, order?.id, selectedNetwork]);
+
+  useEffect(() => {
+    if (awaitingConf) return;
     if (timeLeft <= 0) {
       fetch("/api/orders/cleanup-expired", { method: "POST" }).catch(() => {});
       return;
@@ -113,7 +231,7 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [order?.id]);
+  }, [order?.id, awaitingConf]);
 
   const isPaymentBlocked = buffCheck?.is_buff && !buffCheck.affordable;
 
@@ -125,7 +243,7 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
-  const timeExpired = timeLeft === 0;
+  const timeExpired = timeLeft === 0 && !awaitingConf;
 
   const reportPaymentError = (details = {}) => {
     try {
@@ -218,7 +336,16 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
       });
       const data = await res.json().catch(() => ({}));
       if (data.success) {
+        setAwaitingConf(null);
         onDone({ items: data.items, manual: data.manual });
+      } else if (data.awaiting_confirmations) {
+        setError("");
+        setAwaitingConf({
+          confirmations: data.confirmations ?? 0,
+          required_confirmations:
+            data.required_confirmations ?? ltcQuote.required_confirmations ?? 1,
+          tx_hash: data.tx_hash || txHash,
+        });
       } else {
         const msg = data.message || describeError(t, data.error, data) || t("Something went wrong. Please try again.");
         setError(msg);
@@ -256,7 +383,16 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
       });
       const data = await res.json().catch(() => ({}));
       if (data.success) {
+        setAwaitingConf(null);
         onDone({ items: data.items, manual: data.manual });
+      } else if (data.awaiting_confirmations) {
+        setError("");
+        setAwaitingConf({
+          confirmations: data.confirmations ?? 0,
+          required_confirmations:
+            data.required_confirmations ?? ltcQuote.required_confirmations ?? 1,
+          tx_hash: data.tx_hash || txHash,
+        });
       } else {
         const msg = data.message || describeError(t, data.error, data) || t("Something went wrong. Please try again.");
         setError(msg);
@@ -448,10 +584,11 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
               <div className="flex -space-x-1.5 overflow-hidden">
                 <img src="/crypto/usdt.svg" alt="USDT" className="inline-block h-6 w-6 rounded-full ring-2 ring-surface" />
                 <img src="/crypto/usdc.svg" alt="USDC" className="inline-block h-6 w-6 rounded-full ring-2 ring-surface" />
+                <img src="/crypto/ltc.svg" alt="LTC" className="inline-block h-6 w-6 rounded-full ring-2 ring-surface" />
               </div>
               <div>
-                <span className="font-bold text-ink block">{t("Crypto Pay (USDT & USDC)")}</span>
-                <span className="text-xs text-muted">{t("Polygon · Base · BNB Chain")}</span>
+                <span className="font-bold text-ink block">{t("Crypto Pay (USDT · USDC · LTC)")}</span>
+                <span className="text-xs text-muted">{t("BSC · Polygon · Base · Litecoin")}</span>
               </div>
             </div>
             <span className="text-brand font-semibold text-xs">{t("Pay on-chain →")}</span>
@@ -509,7 +646,12 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
     );
   }
 
-  const exactAmount = Number(order.total).toFixed(4);
+  const usdExact = Number(order.total).toFixed(4);
+  const exactAmount = isLtcSelected
+    ? ltcQuote.ltc_amount
+      ? Number(ltcQuote.ltc_amount).toFixed(6)
+      : ""
+    : usdExact;
   const currentNet = getNetworkConfig(selectedNetwork);
 
   const activeProduct = product || order?.product || order?.products || null;
@@ -532,11 +674,19 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="flex items-center justify-between">
-        <LinkButton onClick={handleBackFromOnchain}>{t("← Change payment method")}</LinkButton>
-        {!timeExpired && (
-          <span className="text-xs font-mono text-muted">
-            ⏱️ {minutes}:{seconds.toString().padStart(2, "0")}
-          </span>
+        {!awaitingConf ? (
+          <LinkButton onClick={handleBackFromOnchain}>{t("← Change payment method")}</LinkButton>
+        ) : (
+          <span className="text-xs font-semibold text-brand">{t("Blockchain confirmation in progress")}</span>
+        )}
+        {awaitingConf ? (
+          <span className="text-xs font-semibold text-success">🛡️ {t("Order locked")}</span>
+        ) : (
+          !timeExpired && (
+            <span className="text-xs font-mono text-muted">
+              ⏱️ {minutes}:{seconds.toString().padStart(2, "0")}
+            </span>
+          )
         )}
       </div>
 
@@ -668,13 +818,24 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
                   alt={currentNet.token}
                   className="h-10 w-10 sm:h-11 sm:w-11 rounded-full shadow-xs flex-shrink-0"
                 />
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-ink" dir="ltr">
-                    {exactAmount}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold uppercase text-muted">
-                    {currentNet.token}
-                  </span>
+                <div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-ink" dir="ltr">
+                      {isLtcSelected
+                        ? ltcQuote.loading
+                          ? t("Calculating…")
+                          : exactAmount || "—"
+                        : exactAmount}
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold uppercase text-muted">
+                      {currentNet.token}
+                    </span>
+                  </div>
+                  {isLtcSelected && ltcQuote.ltc_amount && (
+                    <div className="text-[11px] text-muted mt-0.5" dir="ltr">
+                      ≈ ${usdExact} USD (@ ${Number(ltcQuote.ltc_rate_usd).toFixed(2)}/LTC · {ltcQuote.required_confirmations} {ltcQuote.required_confirmations === 1 ? t("confirmation") : t("confirmations")})
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -689,15 +850,27 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
               )}
             </div>
 
-            <div className="mt-3 flex justify-center">
-              <CopyButton value={exactAmount} label={t("Copy amount")} />
-            </div>
+            {isLtcSelected && ltcQuote.error && (
+              <div className="mt-2 text-xs text-danger text-center">
+                {describeError(t, ltcQuote.error)}
+              </div>
+            )}
+
+            {exactAmount && (
+              <div className="mt-3 flex justify-center">
+                <CopyButton value={exactAmount} label={t("Copy amount")} />
+              </div>
+            )}
 
             <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-muted text-center">
               <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-brand text-white text-[9px] font-bold select-none">
                 i
               </span>
-              <span>{t("Send this exact figure, including every decimal. It is how we match your payment.")}</span>
+              <span>
+                {isLtcSelected
+                  ? t("Send this exact LTC amount (network fees not deducted). Usually confirms in 1–5 minutes.")
+                  : t("Send this exact figure, including every decimal. It is how we match your payment.")}
+              </span>
             </div>
           </div>
         </div>
@@ -724,9 +897,9 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
                 dir="ltr"
                 className="break-all rounded-xl border border-border bg-bg/70 p-3 font-mono text-[11px] sm:text-xs text-ink leading-relaxed select-all"
               >
-                {order.payout_wallet}
+                {activeWalletAddress || "…"}
               </p>
-              <CopyButton value={order.payout_wallet} label={t("Copy address")} />
+              {activeWalletAddress && <CopyButton value={activeWalletAddress} label={t("Copy address")} />}
             </div>
           </div>
 
@@ -791,12 +964,12 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
                   setTxHash(e.target.value.trim());
                   setError("");
                 }}
-                placeholder={isDemo ? t("Type anything in this box and click Confirm…") : "0x…"}
+                placeholder={isDemo ? t("Type anything in this box and click Confirm…") : isLtcSelected ? t("Paste 64-character Litecoin TxID…") : "0x…"}
                 className="w-full bg-transparent font-mono text-xs font-medium text-ink outline-none placeholder:text-muted"
                 dir="ltr"
                 autoComplete="off"
                 spellCheck={false}
-                disabled={busy || timeExpired}
+                disabled={busy || timeExpired || Boolean(awaitingConf)}
                 aria-label={t("Transaction hash")}
               />
             </div>
@@ -807,12 +980,31 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
             </p>
           </div>
 
+          {awaitingConf && (
+            <div className="rounded-xl border border-brand/30 bg-brand-soft p-3.5 text-xs space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-brand">
+                  <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent flex-shrink-0" />
+                  <span>{t("Litecoin transaction detected!")}</span>
+                </div>
+                <span className="rounded-full bg-surface px-2.5 py-0.5 font-mono font-bold text-brand border border-brand/20" dir="ltr">
+                  {awaitingConf.confirmations}/{awaitingConf.required_confirmations}
+                </span>
+              </div>
+              <p className="text-ink/80 leading-relaxed">
+                {t("Waiting for {req} blockchain confirmation(s) (~1–5 minutes). Checking automatically every 15s — your order is locked and will deliver as soon as confirmed.", {
+                  req: awaitingConf.required_confirmations,
+                })}
+              </p>
+            </div>
+          )}
+
           {error && <Alert variant="error">{error}</Alert>}
 
           <button
             type="button"
             onClick={submitPayment}
-            disabled={!txHash || busy || timeExpired}
+            disabled={!txHash || busy || timeExpired || (isLtcSelected && !isDemo && !ltcQuote.ltc_amount)}
             className="w-full rounded-2xl bg-brand hover:bg-brand-hover text-white font-bold py-3.5 px-4 shadow-md shadow-brand/25 flex items-center justify-center gap-2 text-sm sm:text-base transition-all disabled:opacity-50 active:scale-[0.99]"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-white flex-shrink-0">
@@ -820,7 +1012,17 @@ export default function PaymentPanel({ order, product, onDone, onBack }) {
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            <span>{busy ? (isDemo ? t("Verifying demo order…") : t("Checking the blockchain…")) : isDemo ? t("Confirm Test Order") : t("Confirm Payment")}</span>
+            <span>
+              {busy
+                ? isDemo
+                  ? t("Verifying demo order…")
+                  : t("Checking the blockchain…")
+                : awaitingConf
+                ? t("Check Confirmation Status Now")
+                : isDemo
+                ? t("Confirm Test Order")
+                : t("Confirm Payment")}
+            </span>
           </button>
 
           {/* Need help? Contact us on Telegram */}
@@ -873,7 +1075,15 @@ function describeError(t, code, data) {
     case "amount_too_low":
       return t("The amount received doesn't match the order total.");
     case "awaiting_confirmations":
-      return t("Payment seen, waiting for more confirmations — try again shortly.");
+      return t("Payment seen, waiting for blockchain confirmations — we'll finish automatically.");
+    case "ltc_not_configured":
+    case "ltc_wallet_missing":
+      return t("Litecoin payments are temporarily unavailable. Please choose USDT or USDC.");
+    case "ltc_price_unavailable":
+    case "ltc_quote_missing":
+      return t("Couldn't lock Litecoin exchange rate right now — please try again.");
+    case "invalid_tx_hash":
+      return t("That transaction hash format looks invalid. Double-check and paste the full TxID.");
     case "tx_already_used":
       return t("That transaction hash was already used on another order.");
     case "insufficient_balance":

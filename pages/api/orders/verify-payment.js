@@ -1,6 +1,8 @@
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { verifyUsdtPayment } from "../../../lib/bscscan";
+import { isLtcNetwork } from "../../../lib/cryptoNetworks";
+import { isLtcTxHashFormat, normalizeLtcTxHash, verifyLtcTransfer } from "../../../lib/ltcVerifier";
 import { fulfillOrder } from "../../../lib/fulfillOrder";
 import { claimTxHash, confirmTxHash, releaseTxHash } from "../../../lib/claimTxHash";
 import { frozenSeconds, recordWrongHash, isWrongHash, frozenResponse } from "../../../lib/hashLimit";
@@ -37,7 +39,10 @@ export default async function handler(req, res) {
   if (!order_id || !rawTxHash) {
     return res.status(400).json({ success: false, error: "invalid_request" });
   }
-  const tx_hash = String(rawTxHash).trim().toLowerCase();
+  const hintedLtc = isLtcNetwork(rawNetwork) || (!rawNetwork && isLtcTxHashFormat(rawTxHash));
+  const tx_hash = hintedLtc
+    ? normalizeLtcTxHash(rawTxHash) || String(rawTxHash).trim().toLowerCase()
+    : String(rawTxHash).trim().toLowerCase();
 
   const callerKey = session?.user?.id || (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket?.remoteAddress || "guest";
 
@@ -112,57 +117,131 @@ export default async function handler(req, res) {
     return res.status(403).json({ success: false, error: "not_your_order" });
   }
 
-  // Atomically claim this tx hash before we do anything else. If it's
-  // already claimed (by this order, another order, or a wallet
-  // top-up — including a differently-cased version of the same
-  // hash), this fails immediately.
-  const claim = await claimTxHash(tx_hash, "order", order.id);
-  if (!claim.claimed) {
-    const lock = await recordWrongHash(session?.user?.id || callerKey);
-    try {
-      await notifyTelegramPaymentIssue({
-        order,
-        stage: `Payment Page > Crypto Verification (${rawNetwork || "EVM"})`,
-        method: `Crypto (${rawNetwork || "EVM"})`,
-        network: rawNetwork,
-        txHash: tx_hash,
-        error: "tx_already_used",
-        errorDetails: "Transaction hash has already been claimed on another order or deposit.",
-        clientIp: callerKey,
-        userEmail: session?.user?.email,
+  const isResumingAwaiting =
+    order.status === "awaiting_confirmations" &&
+    order.tx_hash &&
+    order.tx_hash.toLowerCase() === tx_hash;
+
+  if (order.status !== "pending_payment" && !isResumingAwaiting) {
+    return res.status(409).json({ success: false, error: `order_already_${order.status}` });
+  }
+
+  // Atomically claim this tx hash before checking on-chain. When polling an order
+  // already in `awaiting_confirmations`, verify the pending claim belongs to this order.
+  if (isResumingAwaiting) {
+    const { data: existingClaim } = await supabaseAdmin
+      .from("used_tx_hashes")
+      .select("used_by_type, used_by_id, status")
+      .eq("tx_hash", tx_hash)
+      .maybeSingle();
+    if (existingClaim && existingClaim.used_by_id !== order.id) {
+      return res.status(409).json({ success: false, error: "tx_already_used" });
+    }
+    if (!existingClaim) {
+      const claim = await claimTxHash(tx_hash, "order", order.id);
+      if (!claim.claimed) return res.status(409).json({ success: false, error: "tx_already_used" });
+    }
+  } else {
+    const claim = await claimTxHash(tx_hash, "order", order.id);
+    if (!claim.claimed) {
+      const lock = await recordWrongHash(session?.user?.id || callerKey);
+      try {
+        await notifyTelegramPaymentIssue({
+          order,
+          stage: `Payment Page > Crypto Verification (${rawNetwork || "EVM"})`,
+          method: `Crypto (${rawNetwork || "EVM"})`,
+          network: rawNetwork,
+          txHash: tx_hash,
+          error: "tx_already_used",
+          errorDetails: "Transaction hash has already been claimed on another order or deposit.",
+          clientIp: callerKey,
+          userEmail: session?.user?.email,
+        });
+      } catch {}
+      return res.status(409).json({
+        success: false,
+        error: lock ? "too_many_attempts" : "tx_already_used",
+        ...(lock ? { retry_after: lock } : {}),
       });
-    } catch {}
-    return res.status(409).json({
-      success: false,
-      error: lock ? "too_many_attempts" : "tx_already_used",
-      ...(lock ? { retry_after: lock } : {}),
-    });
+    }
   }
 
   // Atomically claim the order itself: only succeeds if it's still
-  // pending_payment. A second, parallel request (double-click) gets
-  // 0 rows back here and bails out immediately instead of racing
-  // through to a second DigiTrust purchase.
+  // pending_payment or awaiting_confirmations (when polling LTC).
+  const expectedPrevStatus = order.status;
   const { data: claimedOrder, error: claimErr } = await supabaseAdmin
     .from("orders")
     .update({ status: "payment_submitted", tx_hash, updated_at: new Date().toISOString() })
     .eq("id", order.id)
-    .eq("status", "pending_payment")
+    .eq("status", expectedPrevStatus)
     .select()
     .single();
 
   if (claimErr || !claimedOrder) {
-    await releaseTxHash(tx_hash);
+    if (!isResumingAwaiting) await releaseTxHash(tx_hash);
     return res.status(409).json({ success: false, error: `order_already_${order.status}` });
   }
 
-  const verdict = await verifyUsdtPayment({
-    txHash: tx_hash,
-    expectedAmount: claimedOrder.expected_amount,
-    networkKey: rawNetwork,
-  });
+  const isLtcOrder = hintedLtc || claimedOrder.payment_network === "ltc";
+  let verdict;
+  if (isLtcOrder) {
+    if (!Number(claimedOrder.ltc_expected_amount)) {
+      verdict = { ok: false, reason: "ltc_quote_missing" };
+    } else {
+      verdict = await verifyLtcTransfer({
+        txHash: tx_hash,
+        expectedLtcAmount: claimedOrder.ltc_expected_amount,
+        expectedUsdAmount: claimedOrder.expected_amount || claimedOrder.total,
+      });
+    }
+  } else {
+    verdict = await verifyUsdtPayment({
+      txHash: tx_hash,
+      expectedAmount: claimedOrder.expected_amount,
+      networkKey: rawNetwork,
+    });
+  }
 
   if (!verdict.ok) {
+    // Keep mempool-verified LTC orders in `awaiting_confirmations` (with tx_hash claimed)
+    // so 30-min cleanup never cancels an in-flight payment while blocks confirm.
+    if (verdict.reason === "awaiting_confirmations" && isLtcOrder) {
+      await supabaseAdmin
+        .from("orders")
+        .update({
+          status: "awaiting_confirmations",
+          paid_with: "onchain",
+          payment_network: "ltc",
+          tx_hash,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", order.id);
+      return res.status(202).json({
+        success: false,
+        awaiting_confirmations: true,
+        error: "awaiting_confirmations",
+        confirmations: verdict.confirmations ?? 0,
+        required_confirmations: verdict.required_confirmations ?? 1,
+        network: "ltc",
+        tx_hash,
+      });
+    }
+
+    // Transient explorer lookup blip while already awaiting confirmations: keep waiting state
+    if (isResumingAwaiting && verdict.reason === "chain_lookup_failed") {
+      await supabaseAdmin
+        .from("orders")
+        .update({ status: "awaiting_confirmations", updated_at: new Date().toISOString() })
+        .eq("id", order.id);
+      return res.status(202).json({
+        success: false,
+        awaiting_confirmations: true,
+        error: "chain_lookup_failed",
+        network: "ltc",
+        tx_hash,
+      });
+    }
+
     // Retryable — release both the order and the tx-hash claim so
     // the customer (or a retry) can try again once the tx confirms.
     await supabaseAdmin
@@ -189,6 +268,10 @@ export default async function handler(req, res) {
     return res.status(lock ? 429 : 202).json({
       success: false,
       error: lock ? "too_many_attempts" : verdict.reason,
+      ...(verdict.confirmations !== undefined ? { confirmations: verdict.confirmations } : {}),
+      ...(verdict.required_confirmations !== undefined
+        ? { required_confirmations: verdict.required_confirmations }
+        : {}),
       ...(lock ? { retry_after: lock } : {}),
     });
   }
@@ -196,10 +279,17 @@ export default async function handler(req, res) {
   // Confirmed — burn the hash permanently and proceed.
   await confirmTxHash(tx_hash);
 
-  await supabaseAdmin
-    .from("orders")
-    .update({ status: "paid", updated_at: new Date().toISOString() })
-    .eq("id", order.id);
+  const paidPatch = {
+    status: "paid",
+    paid_with: "onchain",
+    updated_at: new Date().toISOString(),
+    ...(verdict.network || rawNetwork ? { payment_network: verdict.network || rawNetwork } : {}),
+  };
+  let { error: paidErr } = await supabaseAdmin.from("orders").update(paidPatch).eq("id", order.id);
+  if (paidErr && /payment_network/i.test(paidErr.message || "")) {
+    delete paidPatch.payment_network;
+    await supabaseAdmin.from("orders").update(paidPatch).eq("id", order.id);
+  }
 
   let result;
   try {

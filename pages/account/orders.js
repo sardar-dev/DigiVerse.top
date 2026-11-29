@@ -28,6 +28,7 @@ export default function Orders() {
   const STATUS_LABEL = useMemo(
     () => ({
       pending_payment: t("Awaiting payment"),
+      awaiting_confirmations: t("Confirming on-chain"),
       payment_submitted: t("Verifying payment"),
       paid: t("Paid — fulfilling"),
       fulfilling: t("Fulfilling"),
@@ -107,18 +108,21 @@ export default function Orders() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders]);
 
-  // Buff-token orders finish a minute or two after payment (TunVN credits the
-  // invite code asynchronously). While one is open, ask the server to check.
+  // Buff-token orders and confirming LTC orders settle asynchronously.
+  // While open, ask the server to check every 15s and refresh on completion.
   useEffect(() => {
     if (!orders) return;
-    const waiting = orders.filter(
+    const waitingBuff = orders.filter(
       (o) => o.status === "fulfilling" && ["tunvn", "ppure", "satu"].includes(o.supplier)
     );
-    if (waiting.length === 0) return;
+    const waitingChain = orders.filter(
+      (o) => o.status === "awaiting_confirmations" && o.tx_hash
+    );
+    if (waitingBuff.length === 0 && waitingChain.length === 0) return;
     let stop = false;
     async function tick() {
       let changed = false;
-      for (const o of waiting) {
+      for (const o of waitingBuff) {
         try {
           const r = await fetch("/api/orders/buff-status", {
             method: "POST",
@@ -127,6 +131,23 @@ export default function Orders() {
           });
           const d = await r.json().catch(() => ({}));
           if (d.state === "done" || d.state === "failed") changed = true;
+        } catch {}
+      }
+      for (const o of waitingChain) {
+        try {
+          const r = await fetch("/api/orders/verify-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              order_id: o.id,
+              tx_hash: o.tx_hash,
+              network: o.payment_network || "ltc",
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (d.success || (!d.awaiting_confirmations && d.error !== "chain_lookup_failed")) {
+            changed = true;
+          }
         } catch {}
       }
       if (changed && !stop) load();
@@ -190,7 +211,14 @@ export default function Orders() {
       if (filterStatus === "pending_payment" && o.status !== "pending_payment") return false;
       if (
         filterStatus === "processing" &&
-        !["fulfilling", "paid", "payment_submitted", "awaiting_manual_fulfillment", "needs_reconciliation"].includes(
+        ![
+          "fulfilling",
+          "paid",
+          "payment_submitted",
+          "awaiting_confirmations",
+          "awaiting_manual_fulfillment",
+          "needs_reconciliation",
+        ].includes(
           o.status
         )
       ) {
@@ -405,6 +433,7 @@ export default function Orders() {
           <div className="space-y-4">
             {filteredOrders.map((o) => {
               const isPending = o.status === "pending_payment";
+              const isConfirming = o.status === "awaiting_confirmations";
               const isDelivered = o.status === "delivered";
               const isFulfilling = o.status === "fulfilling";
               const isResumingThis = resuming === o.id;
@@ -500,6 +529,24 @@ export default function Orders() {
                     </div>
                   )}
 
+                  {isConfirming && !isResumingThis && (
+                    <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand-soft px-3.5 py-2.5 text-xs text-brand">
+                      <div className="flex items-center gap-2 font-medium">
+                        <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-brand flex-shrink-0" />
+                        <span>
+                          {t("Litecoin transaction detected — waiting for blockchain confirmation (auto-updating every 15s).")}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setResuming(o.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark flex-shrink-0"
+                      >
+                        {t("View status")} →
+                      </button>
+                    </div>
+                  )}
+
                   {/* ── Pending Payment Callout & Actions ── */}
                   {isPending && !isResumingThis && (
                     <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-3.5 shadow-xs">
@@ -534,7 +581,7 @@ export default function Orders() {
                   )}
 
                   {/* ── Expanded Payment Panel ── */}
-                  {isPending && isResumingThis && (
+                  {(isPending || isConfirming) && isResumingThis && (
                     <div className="mt-4 rounded-2xl border border-border bg-bg p-5 shadow-inner">
                       <div className="mb-3 flex items-center justify-between">
                         <div className="text-xs font-bold uppercase tracking-wider text-muted">

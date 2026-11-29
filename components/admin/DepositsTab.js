@@ -168,7 +168,7 @@ export default function DepositsTab({ subHint }) {
               <FormInput
                 value={debugTx}
                 onChange={(e) => setDebugTx(e.target.value)}
-                placeholder="0x…"
+                placeholder="0x… or Litecoin 64-char TxID"
                 className="font-mono text-xs"
               />
             </div>
