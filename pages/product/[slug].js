@@ -41,7 +41,7 @@ const RESERVED_PATHS = new Set([
   "llms.txt",
 ]);
 
-export async function getServerSideProps({ params, res, locale = "en" }) {
+export async function getServerSideProps({ params, req, res, locale = "en" }) {
   const { slug } = params || {};
 
   // Cheap early exits: no DB call for reserved names or file-like probes
@@ -79,12 +79,21 @@ export async function getServerSideProps({ params, res, locale = "en" }) {
 
   const canonicalSlug = slugifyProduct(product);
 
-  // If accessed via non-canonical slug (like legacy /slug-54 or direct id /25), 301 redirect
+  // If accessed via non-canonical slug (like legacy /slug-54 or direct id /25), 301 redirect cleanly
   if (slug !== canonicalSlug) {
     const prefix = locale && locale !== "en" ? `/${locale}` : "";
+    const destination = `${prefix}/product/${canonicalSlug}`;
+    if (res && !res.writableEnded && !req?.url?.includes("/_next/data/")) {
+      res.writeHead(301, {
+        Location: `${SITE_URL}${destination}`,
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      });
+      res.end();
+      return { props: {} };
+    }
     return {
       redirect: {
-        destination: `${prefix}/product/${canonicalSlug}`,
+        destination,
         permanent: true,
       },
     };
