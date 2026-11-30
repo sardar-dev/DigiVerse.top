@@ -43,8 +43,8 @@ export default async function handler(req, res) {
       google_auth_enabled: m.google_auth_enabled === "true",
       restrict_email_domains: m.restrict_email_domains !== "false",
       referral_enabled: refSettings?.referral_enabled !== false,
-      telegram_bot_token: m.telegram_bot_token || "8959158776:AAGUUjnLeg_hE29j9pNMZ--VQoDnR-_Mnac",
-      telegram_chat_id: m.telegram_chat_id || "1162040243",
+      telegram_bot_token: m.telegram_bot_token || process.env.TELEGRAM_BOT_TOKEN || "",
+      telegram_chat_id: m.telegram_chat_id || process.env.TELEGRAM_CHAT_ID || "",
       telegram_notifications_enabled: m.telegram_notifications_enabled !== "false",
     });
   }

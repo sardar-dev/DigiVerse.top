@@ -250,13 +250,13 @@ export default function SettingsTab({
           label="Bot Token"
           value={telegramBotToken}
           onChange={(e) => setTelegramBotToken(e.target.value)}
-          placeholder="e.g. 8959158776:AAGUUjn..."
+          placeholder="e.g. 123456789:ABCdefGHIjklMNO..."
         />
         <FormInput
           label="Your Telegram Chat ID"
           value={telegramChatId}
           onChange={(e) => setTelegramChatId(e.target.value)}
-          placeholder="e.g. 1162040243"
+          placeholder="e.g. 123456789"
         />
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
           <SecondaryButton
