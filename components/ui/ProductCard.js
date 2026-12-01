@@ -2,7 +2,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PrimaryButton } from "./Button";
 import { useT } from "../../lib/i18n";
-import { getProductUrl, getProductInitial } from "../../lib/productSlug";
+import { getProductUrl, getProductInitial, getThumbUrl } from "../../lib/productSlug";
 
 // Storefront product card. Shows provider-neutral labels only —
 // never exposes cost price or internal supplier plumbing to the customer.
@@ -46,13 +46,15 @@ export default function ProductCard({ product, onBuy, onShare, disabled }) {
       <div className={outOfStock ? "flex flex-1 flex-col opacity-60 grayscale" : "flex flex-1 flex-col"}>
         {/* Top Header: Product Avatar + Delivery Tag + Share Action */}
         <div className="mb-3.5 flex items-start justify-between gap-2.5">
-          <Link href={getProductUrl(product)} className="block flex-shrink-0" aria-label={product.title}>
+          <Link href={getProductUrl(product)} prefetch={false} className="block flex-shrink-0" aria-label={product.title}>
             {showImage ? (
               <img
                 loading="lazy"
                 decoding="async"
-                src={product.image_url}
+                src={getThumbUrl(product.image_url, 100)}
                 alt=""
+                width={48}
+                height={48}
                 className="h-12 w-12 flex-shrink-0 rounded-xl border border-border/80 bg-bg p-0.5 object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105"
                 onError={() => setImageFailed(true)}
               />
@@ -114,7 +116,7 @@ export default function ProductCard({ product, onBuy, onShare, disabled }) {
         {/* Title & Featured Indicator */}
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-base font-bold leading-snug text-ink transition-colors duration-200 group-hover:text-brand">
-            <Link href={getProductUrl(product)} className="hover:underline">
+            <Link href={getProductUrl(product)} prefetch={false} className="hover:underline">
               {product.title}
             </Link>
           </h3>

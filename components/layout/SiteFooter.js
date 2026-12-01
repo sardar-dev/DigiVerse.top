@@ -37,10 +37,10 @@ export default function SiteFooter() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Brand & Mission Column */}
           <div className="space-y-4 lg:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-2.5">
+            <Link href="/" className="inline-flex items-center gap-2.5" aria-label={`${SITE_NAME_PLAIN} home`}>
               <img
-                src="/logo-mark.png"
-                alt={SITE_NAME_PLAIN}
+                src="/logo-mark-72.png"
+                alt=""
                 width={36}
                 height={36}
                 className="h-9 w-9 rounded-xl object-cover shadow-xs"
@@ -55,7 +55,7 @@ export default function SiteFooter() {
 
             {/* Operational Status Badge */}
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -84,7 +84,7 @@ export default function SiteFooter() {
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:col-span-7 lg:gap-8">
             {/* Column 1: Products */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-ink">{t("Products")}</h4>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Products")}</p>
               <ul className="space-y-2.5 text-xs sm:text-sm">
                 <li>
                   <Link href="/" className="text-muted transition-colors hover:text-brand">
@@ -92,25 +92,25 @@ export default function SiteFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/muse-ai-tokens" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/muse-ai-tokens" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Muse AI Tokens")}
                   </Link>
                 </li>
                 {referralEnabled && (
                   <li>
-                    <Link href="/account/referrals" className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-brand">
+                    <Link href="/account/referrals" prefetch={false} className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-brand">
                       <span>{t("Referral Rewards")}</span>
-                      <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">FREE</span>
+                      <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">FREE</span>
                     </Link>
                   </li>
                 )}
                 <li>
-                  <Link href="/account/orders" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/account/orders" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Order History")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/account/wallet" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/account/wallet" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Wallet & Top-up")}
                   </Link>
                 </li>
@@ -119,10 +119,10 @@ export default function SiteFooter() {
 
             {/* Column 2: Support */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-ink">{t("Support")}</h4>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Support")}</p>
               <ul className="space-y-2.5 text-xs sm:text-sm">
                 <li>
-                  <Link href="/account/support" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/account/support" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Customer Support Desk")}
                   </Link>
                 </li>
@@ -146,12 +146,12 @@ export default function SiteFooter() {
                   </button>
                 </li>
                 <li>
-                  <Link href="/blog" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/blog" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Blog & Knowledge Base")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/about" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("About DigiVerse")}
                   </Link>
                 </li>
@@ -160,26 +160,26 @@ export default function SiteFooter() {
 
             {/* Column 3: Legal & Account */}
             <div className="col-span-2 space-y-3 sm:col-span-1">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-ink">{t("Legal")}</h4>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Legal")}</p>
               <ul className="grid grid-cols-2 gap-2 text-xs sm:block sm:space-y-2.5 sm:text-sm">
                 <li>
-                  <Link href="/terms" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/terms" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Terms of Service")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacy" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/privacy" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Privacy Policy")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/about" prefetch={false} className="text-muted transition-colors hover:text-brand">
                     {t("Replacement Warranty")}
                   </Link>
                 </li>
                 {loggedIn && (
                   <li>
-                    <Link href="/account/orders" className="text-muted transition-colors hover:text-brand">
+                    <Link href="/account/orders" prefetch={false} className="text-muted transition-colors hover:text-brand">
                       {t("My Account")}
                     </Link>
                   </li>

@@ -8,7 +8,7 @@ import RecentOrders from "../components/RecentOrders";
 import StorefrontFAQ, { FAQ_DATA } from "../components/StorefrontFAQ";
 import SEO from "../components/SEO";
 import { toProductCode, fromProductCode } from "../lib/productLink";
-import { slugifyProduct, getProductUrl, getProductInitial } from "../lib/productSlug";
+import { slugifyProduct, getProductUrl, getProductInitial, getThumbUrl } from "../lib/productSlug";
 import { useToast } from "../components/ui/Toast";
 import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
@@ -315,8 +315,8 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
           <PageContainer>
             {/* Section Header */}
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-dark">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-dark animate-pulse" />
                 {t("Simple 3-Step Process")}
               </span>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
@@ -361,7 +361,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                     <span>⚡</span>
                     <span>{t("Instant Stock")}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand-dark">
                     <span>🛡️</span>
                     <span>{t("Verified Warranty")}</span>
                   </span>
@@ -396,11 +396,11 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border/60 pt-4 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand-dark">
                     <span>💎</span>
                     <span>{t("Polygon · Base · BSC")}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-purple-600 dark:text-purple-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-purple-700 dark:text-purple-400">
                     <span>👛</span>
                     <span>{t("1-Click Balance")}</span>
                   </span>
@@ -520,7 +520,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                       onClick={() => setCategory(c)}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-95 flex-shrink-0 ${
                         isSelected
-                          ? "bg-brand text-white shadow-xs"
+                          ? "bg-brand-dark text-white shadow-xs"
                           : "border border-border/80 bg-surface text-muted hover:border-brand-light/70 hover:text-ink hover:bg-brand-soft/40"
                       }`}
                     >
@@ -528,7 +528,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                       <span
                         className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
                           isSelected
-                            ? "bg-white/25 text-white"
+                            ? "bg-black/20 text-white"
                             : "bg-bg border border-border/60 text-muted"
                         }`}
                       >
@@ -861,8 +861,10 @@ function HeroSection({ inStock, search, setSearch }) {
                     <img
                       loading="lazy"
                       decoding="async"
-                      src={p.image_url}
+                      src={getThumbUrl(p.image_url, 100)}
                       alt=""
+                      width={48}
+                      height={48}
                       className="h-12 w-12 flex-shrink-0 rounded-xl border border-border/80 bg-bg p-0.5 object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105"
                     />
                   ) : (
@@ -952,6 +954,7 @@ function HeroSection({ inStock, search, setSearch }) {
                       <Link
                         key={`${p.id}-${idx}`}
                         href={getProductUrl(p)}
+                        prefetch={false}
                         className="group flex w-[172px] shrink-0 flex-col justify-between rounded-2xl border border-border/85 bg-surface/95 p-3.5 shadow-card backdrop-blur-md transition-all active:scale-[0.97] hover:border-brand/40 hover:shadow-md cursor-pointer"
                       >
                         {/* Avatar & Delivery badge row */}
@@ -961,8 +964,10 @@ function HeroSection({ inStock, search, setSearch }) {
                             <img
                               loading="lazy"
                               decoding="async"
-                              src={p.image_url}
+                              src={getThumbUrl(p.image_url, 100)}
                               alt=""
+                              width={40}
+                              height={40}
                               className="h-10 w-10 shrink-0 rounded-xl border border-border/80 bg-bg p-0.5 object-cover shadow-2xs group-hover:scale-105 transition-transform"
                             />
                           ) : (

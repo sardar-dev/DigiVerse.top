@@ -248,7 +248,7 @@ export default function SiteHeader({
         >
           <div className="relative flex-shrink-0 overflow-hidden rounded-xl ring-1 ring-border/80 shadow-card transition-all duration-300 group-hover:ring-brand/40 group-hover:shadow-[0_0_18px_rgba(49,105,245,0.22)]">
             <img
-              src="/logo-mark.png"
+              src="/logo-mark-72.png"
               alt=""
               width={36}
               height={36}
@@ -283,14 +283,15 @@ export default function SiteHeader({
               <Link
                 key={l.href}
                 href={l.href}
+                prefetch={l.href === "/" ? undefined : false}
                 aria-current={active ? "page" : undefined}
                 className={`relative inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-150 active:scale-95 lg:px-3 lg:text-sm ${
                   active
-                    ? "bg-brand-soft text-brand font-semibold shadow-[inset_0_0_0_1px_rgba(49,105,245,0.22)]"
+                    ? "bg-brand-soft text-brand-dark font-semibold shadow-[inset_0_0_0_1px_rgba(49,105,245,0.22)]"
                     : "text-muted hover:bg-brand-soft/70 hover:text-ink"
                 }`}
               >
-                <span className={`shrink-0 ${active ? "text-brand" : "text-muted transition-colors"}`}>
+                <span className={`shrink-0 ${active ? "text-brand-dark" : "text-muted transition-colors"}`}>
                   {l.icon}
                 </span>
                 <span>{l.label}</span>
@@ -572,6 +573,7 @@ export default function SiteHeader({
             <div className="flex items-center gap-1.5">
               <Link
                 href="/login"
+                prefetch={false}
                 className="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-ink/80 transition-colors hover:bg-brand-soft/70 hover:text-ink"
               >
                 {t("Log in")}

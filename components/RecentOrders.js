@@ -143,14 +143,14 @@ export default function RecentOrders() {
                       <span className="font-mono text-xs font-semibold text-ink truncate" dir="ltr">
                         {o.email_masked}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         {t("Delivered")}
                       </span>
                     </div>
 
                     <div className="mt-1 flex items-center gap-1.5 text-xs text-muted truncate">
-                      <span className="inline-flex items-center justify-center rounded bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand border border-brand/20 flex-shrink-0">
+                      <span className="inline-flex items-center justify-center rounded bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-dark border border-brand/20 flex-shrink-0">
                         {o.quantity}x
                       </span>
                       <span className="font-medium text-ink truncate group-hover:text-brand transition-colors">

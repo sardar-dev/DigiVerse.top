@@ -11,7 +11,7 @@ module.exports = {
         bg: "#F6F8FC",
         surface: "#FFFFFF",
         ink: "#17213A",
-        muted: "#6E7890",
+        muted: "#525D75",
         border: "#DFE5F0",
         brand: "#3169F5",
         "brand-light": "#73A0FF",
@@ -28,7 +28,7 @@ module.exports = {
         // sensibly during the transition — safe to remove once every
         // page has been migrated to the tokens above.
         paper: "#F6F8FC",
-        wire: "#6E7890",
+        wire: "#525D75",
         line: "#DFE5F0",
         signal: "#DC2626",
       },
