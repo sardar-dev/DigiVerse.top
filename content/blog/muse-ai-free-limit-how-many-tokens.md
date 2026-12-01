@@ -14,7 +14,7 @@ One important caveat: Meta's own help page says Muse has a free limit but does n
 
 ## What is a Muse token?
 
-Every task Muse does uses tokens, which are small chunks of text and work. Meta does not publish what one token buys, so you cannot convert tokens directly into messages or tasks. That is why people judge the limit by what they see in practice.
+Every task Muse does uses tokens, which are small chunks of text and work. Meta does not publish what one token buys, so you cannot convert tokens directly into messages or tasks. That is why people judge the limit by what they see in practice. For general token math, see [how much 1 billion tokens is](/how-much-is-1-billion-tokens).
 
 ## What tasks cost, as reported
 

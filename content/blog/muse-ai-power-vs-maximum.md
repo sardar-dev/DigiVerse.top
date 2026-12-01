@@ -8,7 +8,7 @@ cta_query: muse
 cta_label: Want extra tokens without a monthly plan? See the Muse tokens page.
 ---
 
-Meta sells Muse AI in two paid plans. **Power** costs $20 per month and gives 500 million tokens a week. **Maximum** costs $100 per month and gives 3 billion tokens a week. Most people should stay on the free tier first and upgrade only after they hit the limit more than once.
+Meta sells Muse AI in two paid plans. **Power** costs $20 per month and gives 500 million tokens a week. **Maximum** costs $100 per month and gives 3 billion tokens a week. Most people should stay on the free tier first and upgrade only after they hit the limit more than once. Not sure what a billion tokens means? See [how much 1 billion tokens is](/how-much-is-1-billion-tokens).
 
 ## Power vs Maximum at a glance
 
