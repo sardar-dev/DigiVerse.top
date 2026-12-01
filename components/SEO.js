@@ -111,12 +111,14 @@ export default function SEO({
       {/* Google Search Console ownership verification */}
       <meta name="google-site-verification" content="sRurRBK_qxB1q-UqsaETPM22-DJDUgYvwrB04Sngv7g" />
 
-      {/* Branded icons (static files in /public, compressed/quantized for fast load) */}
+      {/* Branded icons (transparent PNGs + multi-size ICO; 48px/96px/192px for Google Search) */}
       <link rel="icon" href="/favicon.ico" sizes="any" />
+      <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+      <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+      <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
       <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
       <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-      <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
       <link rel="manifest" href="/manifest.webmanifest" />
 
       {/* AI & Answer Engine Context (AEO & GEO Optimization) */}
