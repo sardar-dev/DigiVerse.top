@@ -36,6 +36,23 @@ const SOURCE_LABEL = {
 
 const money = (n, d = 2) => `$${Number(n).toFixed(d)}`;
 
+function formatCoinAmount(r) {
+  if (r.coin_amount !== null && r.coin_amount !== undefined) {
+    if (r.token === "LTC") {
+      const clean = Number(r.coin_amount).toFixed(8).replace(/\.?0+$/, "");
+      return `${clean} LTC`;
+    }
+    if (r.token) {
+      return `${Number(r.coin_amount).toFixed(4)} ${r.token}`;
+    }
+    return money(r.coin_amount, 4);
+  }
+  if (r.exact !== null && r.exact !== undefined) {
+    return money(r.exact, 4);
+  }
+  return "—";
+}
+
 // Loads only when opened / refreshed — no polling.
 export default function DepositsTab({ subHint }) {
   const [data, setData] = useState(null);
@@ -140,7 +157,7 @@ export default function DepositsTab({ subHint }) {
             <div>
               <h3 className="text-sm font-semibold text-ink">On-chain Tx Hash Debugger</h3>
               <p className="text-xs text-muted mt-0.5">
-                Paste any transaction hash to inspect what the EVM RPC verification returns, or click{" "}
+                Paste any transaction hash to inspect what on-chain verification (EVM RPC or Litecoin explorer) returns, or click{" "}
                 <span className="font-medium text-ink">Debug</span> on any row below.
               </p>
             </div>
@@ -221,15 +238,16 @@ export default function DepositsTab({ subHint }) {
             </div>
           </div>
 
-          <DataTable minWidth="min-w-[980px]">
+          <DataTable minWidth="min-w-[1060px]">
             <thead className="border-b border-border text-left text-xs text-muted">
               <tr>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-                <th className="px-4 py-3 text-right">Exact amount</th>
+                <th className="px-4 py-3">Chain</th>
+                <th className="px-4 py-3 text-right">Amount (USD)</th>
+                <th className="px-4 py-3 text-right">Paid (Coin)</th>
                 <th className="px-4 py-3">Details</th>
                 <th className="px-4 py-3">Transaction</th>
               </tr>
@@ -237,7 +255,7 @@ export default function DepositsTab({ subHint }) {
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-4 text-muted">
+                  <td colSpan={9} className="px-4 py-4 text-muted">
                     No deposits here yet.
                   </td>
                 </tr>
@@ -256,21 +274,31 @@ export default function DepositsTab({ subHint }) {
                       {r.label}
                     </span>
                   </td>
+                  <td className="px-4 py-3">
+                    {r.network_label ? (
+                      <span className="inline-flex items-center whitespace-nowrap rounded-md border border-border bg-bg px-2 py-0.5 text-xs font-medium text-ink">
+                        {r.network_label}
+                      </span>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-right font-mono text-ink">
                     {r.amount < 0 ? "−" : ""}
                     {money(Math.abs(r.amount))}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-ink">
-                    {r.exact !== null && r.exact !== undefined ? money(r.exact, 4) : "—"}
+                  <td className="px-4 py-3 text-right font-mono text-xs text-ink whitespace-nowrap">
+                    {formatCoinAmount(r)}
                   </td>
                   <td className="max-w-[220px] break-words px-4 py-3 text-muted">{r.note}</td>
                   <td className="px-4 py-3 font-mono text-xs">
                     {r.tx_hash ? (
                       <div className="flex items-center gap-2">
                         <a
-                          href={`https://bscscan.com/tx/${r.tx_hash}`}
+                          href={r.explorer_url || `https://bscscan.com/tx/${encodeURIComponent(r.tx_hash)}`}
                           target="_blank"
                           rel="noopener noreferrer"
+                          title={r.network_label ? `View on ${r.network_label} explorer` : "View transaction"}
                           className="text-brand hover:underline"
                         >
                           {r.tx_hash.slice(0, 10)}…{r.tx_hash.slice(-6)}

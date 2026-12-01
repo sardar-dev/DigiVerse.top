@@ -264,15 +264,33 @@ export default async function handler(req, res) {
 
   await confirmTxHash(tx_hash);
 
+  const verifiedNet = getNetworkConfig(isLtcInvoice ? "ltc" : verdict.network || rawNetwork);
+  const invoiceMatchPatch = {
+    status: "matched",
+    tx_hash,
+    payment_network: isLtcInvoice ? "ltc" : verifiedNet.id,
+  };
+
   // Atomically claim and close the pending/awaiting invoice before crediting balance
   // so two concurrent requests with different hashes cannot double-credit one invoice.
-  const { data: matchedInvoice, error: matchErr } = await supabaseAdmin
+  let { data: matchedInvoice, error: matchErr } = await supabaseAdmin
     .from("wallet_deposit_invoices")
-    .update({ status: "matched", tx_hash })
+    .update(invoiceMatchPatch)
     .eq("id", invoice.id)
     .in("status", ["pending", "awaiting_confirmations"])
     .select("id")
     .maybeSingle();
+
+  if (matchErr && /payment_network/i.test(matchErr.message || "")) {
+    delete invoiceMatchPatch.payment_network;
+    ({ data: matchedInvoice, error: matchErr } = await supabaseAdmin
+      .from("wallet_deposit_invoices")
+      .update(invoiceMatchPatch)
+      .eq("id", invoice.id)
+      .in("status", ["pending", "awaiting_confirmations"])
+      .select("id")
+      .maybeSingle());
+  }
 
   if (matchErr || !matchedInvoice) {
     return res.status(409).json({ success: false, error: "invoice_not_pending" });
@@ -318,7 +336,6 @@ export default async function handler(req, res) {
   }
 
   // Await Telegram alert (bounded by timeout) so Vercel serverless does not drop it
-  const verifiedNet = getNetworkConfig(verdict.network || rawNetwork);
   try {
     await notifyTelegramDeposit({
       email: customerEmail,
