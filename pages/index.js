@@ -315,43 +315,42 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
         />
 
         {/* How it works */}
-        <section id="how-it-works" className="relative border-b border-border bg-gradient-to-b from-surface via-bg/40 to-surface py-12 sm:py-16">
+        <section id="how-it-works" className="relative border-b border-border bg-surface py-14 sm:py-20">
           <PageContainer>
             {/* Section Header */}
-            <div className="text-center space-y-2">
+            <div className="mx-auto max-w-2xl text-center space-y-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-dark">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-dark animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-dark" aria-hidden="true" />
                 {t("Simple 3-Step Process")}
               </span>
-              <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+              <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-3xl">
                 {t("How it works")}
               </h2>
-              <p className="mx-auto max-w-lg text-xs sm:text-sm text-muted leading-relaxed">
+              <p className="mx-auto max-w-lg text-sm text-muted leading-relaxed">
                 {t("From choosing your digital product to instant delivery in under 60 seconds.")}
               </p>
             </div>
 
             {/* 3 Step Cards Grid */}
-            <ol className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3 sm:gap-6">
+            <ol className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
               {/* Step 1 */}
-              <li className="group relative flex flex-col justify-between rounded-2xl border border-border/85 bg-surface/95 p-6 sm:p-7 shadow-card backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-brand/40 hover:shadow-[0_16px_36px_-10px_rgba(49,105,245,0.18),0_0_0_1px_rgba(49,105,245,0.15)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-brand before:to-transparent before:opacity-0 group-hover:before:opacity-100 before:transition-opacity">
+              <li className="group relative flex flex-col justify-between rounded-2xl border border-border bg-bg/50 p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:border-brand/40 hover:bg-surface hover:shadow-[0_18px_40px_-14px_rgba(23,33,58,0.1)]">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500/15 via-brand/10 to-indigo-500/20 text-brand ring-1 ring-brand/20 shadow-2xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-2deg]">
-                      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-surface text-brand-dark shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-brand/30">
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="9" cy="21" r="1" />
                         <circle cx="20" cy="21" r="1" />
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                       </svg>
                     </div>
-                    <div className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-bg/90 px-2.5 py-1 text-[11px] font-mono font-bold text-muted transition-colors group-hover:border-brand/40 group-hover:text-brand shadow-2xs">
-                      <span className="text-[10px] text-muted/70 uppercase tracking-wider">STEP</span>
-                      <span>01</span>
-                    </div>
+                    <span className="rounded-lg border border-border/80 bg-surface px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-muted transition-colors group-hover:border-brand/30 group-hover:text-brand-dark">
+                      01
+                    </span>
                   </div>
 
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-brand">
+                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-brand-dark">
                       {t("Choose a product")}
                     </h3>
                     <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
@@ -360,74 +359,78 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border/60 pt-4 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/25 bg-success-soft px-2.5 py-1 text-success">
-                    <span>⚡</span>
-                    <span>{t("Instant Stock")}</span>
+                <div className="mt-6 flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-success-soft px-2 py-1 text-[11px] font-semibold text-success">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                    {t("Instant Stock")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand-dark">
-                    <span>🛡️</span>
-                    <span>{t("Verified Warranty")}</span>
-                  </span>
+                  <a
+                    href="#catalog"
+                    className="inline-flex min-h-11 -my-2.5 items-center gap-1 font-semibold text-brand-dark hover:underline"
+                  >
+                    <span>{t("Browse products")}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
                 </div>
               </li>
 
               {/* Step 2 */}
-              <li className="group relative flex flex-col justify-between rounded-2xl border border-border/85 bg-surface/95 p-6 sm:p-7 shadow-card backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-purple-500/40 hover:shadow-[0_16px_36px_-10px_rgba(147,51,234,0.18),0_0_0_1px_rgba(147,51,234,0.15)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-purple-500 before:to-transparent before:opacity-0 group-hover:before:opacity-100 before:transition-opacity">
+              <li className="group relative flex flex-col justify-between rounded-2xl border border-border bg-bg/50 p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:border-brand/40 hover:bg-surface hover:shadow-[0_18px_40px_-14px_rgba(23,33,58,0.1)]">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500/15 via-violet-500/10 to-pink-500/20 text-purple-600 dark:text-purple-400 ring-1 ring-purple-500/20 shadow-2xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-2deg]">
-                      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-surface text-brand-dark shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-brand/30">
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="2" y="5" width="20" height="14" rx="3" />
                         <line x1="2" y1="10" x2="22" y2="10" />
                         <circle cx="17" cy="14" r="1.5" fill="currentColor" />
                       </svg>
                     </div>
-                    <div className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-bg/90 px-2.5 py-1 text-[11px] font-mono font-bold text-muted transition-colors group-hover:border-purple-500/40 group-hover:text-purple-600 dark:group-hover:text-purple-400 shadow-2xs">
-                      <span className="text-[10px] text-muted/70 uppercase tracking-wider">STEP</span>
-                      <span>02</span>
-                    </div>
+                    <span className="rounded-lg border border-border/80 bg-surface px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-muted transition-colors group-hover:border-brand/30 group-hover:text-brand-dark">
+                      02
+                    </span>
                   </div>
 
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-purple-600 dark:group-hover:text-purple-400">
+                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-brand-dark">
                       {t("Pay with Crypto or Wallet")}
                     </h3>
                     <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
-                      {t("Pay securely with USDT or USDC across Polygon, Base, and BSC, or checkout in 1-click using your wallet balance.")}
+                      {t("Pay directly with USDT, USDC (Polygon, Base, BSC), or Litecoin (LTC), or checkout in 1 click using wallet balance.")}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border/60 pt-4 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-1 text-brand-dark">
-                    <span>💎</span>
-                    <span>{t("Polygon · Base · BSC")}</span>
+                <div className="mt-6 flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs">
+                  <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-ink">
+                    USDT · USDC · LTC
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-purple-700 dark:text-purple-400">
-                    <span>👛</span>
+                  <Link
+                    href="/account/wallet"
+                    prefetch={false}
+                    className="inline-flex min-h-11 -my-2.5 items-center gap-1 font-semibold text-brand-dark hover:underline"
+                  >
                     <span>{t("1-Click Balance")}</span>
-                  </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
                 </div>
               </li>
 
               {/* Step 3 */}
-              <li className="group relative flex flex-col justify-between rounded-2xl border border-border/85 bg-surface/95 p-6 sm:p-7 shadow-card backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-500/40 hover:shadow-[0_16px_36px_-10px_rgba(16,185,129,0.18),0_0_0_1px_rgba(16,185,129,0.15)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-emerald-500 before:to-transparent before:opacity-0 group-hover:before:opacity-100 before:transition-opacity">
+              <li className="group relative flex flex-col justify-between rounded-2xl border border-border bg-bg/50 p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:border-success/40 hover:bg-surface hover:shadow-[0_18px_40px_-14px_rgba(21,128,61,0.1)]">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 via-teal-500/10 to-cyan-500/20 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/20 shadow-2xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-2deg]">
-                      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-surface text-success shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-success/30">
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                       </svg>
                     </div>
-                    <div className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-bg/90 px-2.5 py-1 text-[11px] font-mono font-bold text-muted transition-colors group-hover:border-emerald-500/40 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shadow-2xs">
-                      <span className="text-[10px] text-muted/70 uppercase tracking-wider">STEP</span>
-                      <span>03</span>
-                    </div>
+                    <span className="rounded-lg border border-border/80 bg-surface px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-muted transition-colors group-hover:border-success/30 group-hover:text-success">
+                      03
+                    </span>
                   </div>
 
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-success">
                       {t("Receive instantly")}
                     </h3>
                     <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
@@ -436,18 +439,54 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border/60 pt-4 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/25 bg-success-soft px-2.5 py-1 text-success">
-                    <span>⚡</span>
-                    <span>{t("0-Second Dispatch")}</span>
+                <div className="mt-6 flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-success-soft px-2 py-1 text-[11px] font-semibold text-success">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                    {t("0-Second Dispatch")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-amber-700 dark:text-amber-300">
-                    <span>📦</span>
+                  <Link
+                    href="/account/orders"
+                    prefetch={false}
+                    className="inline-flex min-h-11 -my-2.5 items-center gap-1 font-semibold text-brand-dark hover:underline"
+                  >
                     <span>{t("Saved in Account")}</span>
-                  </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
                 </div>
               </li>
             </ol>
+
+            {/* Bottom conversion & reassurance strip */}
+            <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-border bg-bg/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink">
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="h-4 w-4 text-success shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>{t("Verified Warranty")}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="h-4 w-4 text-success shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>{t("Automatic confirmation")}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <svg className="h-4 w-4 text-success shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>{t("Real support")}</span>
+                </span>
+              </div>
+
+              <a
+                href="#catalog"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-b-[3px] border-brand-dark bg-brand px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_3px_0_0_rgba(23,33,58,0.15)] transition-all duration-100 hover:bg-brand/90 active:translate-y-[2px] active:border-b active:shadow-none shrink-0"
+              >
+                <span>{t("Browse products")}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </PageContainer>
         </section>
 
