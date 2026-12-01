@@ -404,8 +404,17 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
   const subtotal = Number((paidQty * unitPriceNum).toFixed(2));
   const total = (coupon ? coupon.final : subtotal).toFixed(2);
 
+  useEffect(() => {
+    setCoupon(null);
+    setCouponError("");
+  }, [paidQty]);
+
   async function applyCoupon() {
     if (!couponInput.trim()) return;
+    if (paidQty <= 0) {
+      setCouponError(t("This order is already 100% free with your gift box."));
+      return;
+    }
     setCouponError("");
     setCouponBusy(true);
     try {
@@ -415,11 +424,11 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
         body: JSON.stringify({
           code: couponInput.trim(),
           product_id: product.id,
-          amount: subtotal,
+          quantity: paidQty,
         }),
       });
-      const data = await res.json();
-      if (data.valid) {
+      const data = await res.json().catch(() => ({}));
+      if (data.success || data.valid) {
         setCoupon(data);
       } else {
         setCoupon(null);
@@ -1285,4 +1294,52 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
       </div>
     </>
   );
+}
+
+function describeError(t, code, available, minOrder, maxQty, minQty) {
+  switch (code) {
+    case "invalid_coupon":
+      return t("That coupon code wasn't found.");
+    case "coupon_inactive":
+      return t("This coupon is no longer active.");
+    case "coupon_expired":
+      return t("This coupon has expired.");
+    case "coupon_wrong_product":
+      return t("This coupon doesn't apply to this product.");
+    case "coupon_min_order":
+      return t("Minimum order of ${amount} required for this coupon.", {
+        amount: Number(minOrder || 0).toFixed(2),
+      });
+    case "coupon_used_up":
+      return t("This coupon has reached its maximum uses.");
+    case "coupon_already_used":
+      return t("You have already used this coupon.");
+    case "coupon_unavailable":
+      return t("This coupon is not available for this order amount.");
+    case "coupon_login_required":
+    case "login_required":
+      return t("Please log in to apply this coupon code.");
+    case "login_required_for_gifts":
+      return t("Please log in to redeem referral gift boxes.");
+    case "email_required":
+      return t("Please enter your email address.");
+    case "qty_below_minimum":
+      return t("Minimum order quantity is {n}.", { n: minQty || 1 });
+    case "qty_exceeds_maximum":
+      return t("Maximum order quantity is {n}.", { n: maxQty });
+    case "activation_info_required":
+      return t("Please enter the required account or invite information.");
+    case "not_enough_stock":
+      return available !== undefined
+        ? t("Only {n} available in stock.", { n: available })
+        : t("Not enough stock available.");
+    case "product_not_available":
+      return t("This product is currently unavailable.");
+    case "supplier_balance_limit":
+      return maxQty > 0
+        ? t("You can order up to {n}B tokens right now. Please lower your quantity.", { n: maxQty })
+        : t("Temporarily unavailable right now. Please check back soon.");
+    default:
+      return code ? String(code).replaceAll("_", " ") : t("Something went wrong. Please try again.");
+  }
 }

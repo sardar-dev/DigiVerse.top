@@ -8,11 +8,12 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ success: false, error: "method_not_allowed" });
   }
-  const supabaseServer = createPagesServerClient({ req, res });
-  const {
-    data: { session },
-  } = await supabaseServer.auth.getSession();
-  if (!session) return res.status(401).json({ success: false, error: "login_required" });
+  let session = null;
+  try {
+    const supabaseServer = createPagesServerClient({ req, res });
+    const { data } = await supabaseServer.auth.getSession();
+    session = data?.session || null;
+  } catch {}
 
   const { code, product_id, quantity = 1 } = req.body || {};
   const qty = Number(quantity);
@@ -31,7 +32,7 @@ export default async function handler(req, res) {
   const base = Number((Number(product.sell_price) * qty).toFixed(2));
   const result = await checkCoupon({
     code,
-    userId: session.user.id,
+    userId: session?.user?.id || null,
     productId: product_id,
     base,
     unitCost: product.cost_price,
