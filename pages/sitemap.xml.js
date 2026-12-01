@@ -36,6 +36,7 @@ export async function getServerSideProps({ res }) {
     const { data: products } = await fetchStorefrontProducts();
     if (Array.isArray(products) && products.length > 0) {
       productsXml = products
+        .filter((p) => Number(p.id) !== -99 && p.category !== "Demo / Testing 🧪")
         .map((p) => {
           const slug = slugifyProduct(p);
           const lastMod = p.updated_at ? p.updated_at.split("T")[0] : today;

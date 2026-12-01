@@ -281,13 +281,37 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
     : t("Instant 0-second delivery");
 
   const cleanTitle = (product.title || "")
-    .replace(/[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{27BF}]/gu, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "")
+    .replace(/\s+/g, " ")
     .trim();
 
-  const pageTitle = `${cleanTitle} – Buy with Crypto (USDT) | DigiVerse`;
-  const pageDescription = `Buy ${cleanTitle} at DigiVerse for \$${product.price.toFixed(2)} USDT. ${
-    product.inStock ? "In stock with " + deliveryLabel + "." : ""
-  } Secure checkout via USDT & USDC across BNB Chain, Polygon, Base with full customer support.`;
+  const cleanDeliveryLabel = String(deliveryLabel || "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const pageTitle =
+    cleanTitle.length <= 34
+      ? `${cleanTitle} – Buy with Crypto | DigiVerse`
+      : `${cleanTitle} | DigiVerse`;
+
+  const rawBodyText = String(product.shortDescription || product.description || "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "")
+    .replace(/[#*_`>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const pricePart = `Buy ${cleanTitle} for $${product.price.toFixed(2)} at DigiVerse.`;
+  const stockPart = product.inStock ? ` ${cleanDeliveryLabel}.` : "";
+  const payPart = " Pay with USDT, USDC & LTC.";
+  const baseDesc = `${pricePart}${stockPart}${payPart}`;
+  const remainingChars = 156 - baseDesc.length - 1;
+  const excerpt =
+    remainingChars >= 28 && rawBodyText.length > 0
+      ? ` ${rawBodyText.length > remainingChars ? `${rawBodyText.slice(0, remainingChars - 1).trim()}…` : rawBodyText}`
+      : "";
+  const pageDescription = `${baseDesc}${excerpt}`.slice(0, 158);
+  const schemaDescription = rawBodyText ? `${pricePart} ${rawBodyText}`.slice(0, 500) : pageDescription;
 
   const canonicalUrl = `${SITE_URL}/product/${canonicalSlug}`;
 
@@ -296,7 +320,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
     "@type": "Product",
     name: cleanTitle,
     image: product.imageUrl || `${SITE_URL}/og-preview.jpg`,
-    description: pageDescription,
+    description: schemaDescription,
     sku: `DV-${product.id}`,
     brand: {
       "@type": "Brand",
@@ -313,7 +337,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
       seller: {
         "@type": "Organization",
         name: "DigiVerse",
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
       },
       priceValidUntil: "2027-12-31",
       ...merchantOfferExtras(SITE_URL),
@@ -327,7 +351,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: SITE_URL,
+        item: `${SITE_URL}/`,
       },
       {
         "@type": "ListItem",
@@ -360,7 +384,7 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
       name: "Which payment methods are accepted?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "We accept USDT and USDC across BNB Smart Chain (BEP20), Polygon PoS, and Base (Coinbase L2) with zero processing fees. You can also pay instantly using your DigiVerse account wallet balance.",
+        text: "We accept USDT and USDC across BNB Smart Chain (BEP20), Polygon PoS, and Base (Coinbase L2), as well as Litecoin (LTC), with zero processing fees. You can also pay instantly using your DigiVerse account wallet balance.",
       },
     },
     {
@@ -550,9 +574,11 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
   return (
     <>
       <SEO
-        title={pageTitle}
+        fullTitleOverride={pageTitle}
         description={pageDescription}
         path={`/product/${canonicalSlug}`}
+        type="product"
+        noindex={isDemo}
         image={product.imageUrl || `${SITE_URL}/og-preview.jpg`}
         keywords={`${cleanTitle.toLowerCase()}, buy ${cleanTitle.toLowerCase()}, ${cleanTitle.toLowerCase()} crypto, ${cleanTitle.toLowerCase()} usdt, cheap license keys, digiverse`}
         jsonLd={jsonLd}

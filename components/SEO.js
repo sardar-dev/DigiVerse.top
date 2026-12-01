@@ -48,8 +48,9 @@ export default function SEO({
   const desc = description || SITE_DESCRIPTION;
 
   // Image metadata for WhatsApp and Facebook scraper
-  const isJpg = isCustomImage ? (/\.jpe?g($|\?)/i.test(img)) : true;
-  const mimeType = isJpg ? "image/jpeg" : "image/png";
+  const isJpg = isCustomImage ? /\.jpe?g($|\?)/i.test(img) : true;
+  const isWebp = isCustomImage && /\.webp($|\?)/i.test(img);
+  const mimeType = isJpg ? "image/jpeg" : isWebp ? "image/webp" : "image/png";
   const imgW = imageWidth || (isCustomImage ? 512 : 600);
   const imgH = imageHeight || (isCustomImage ? 512 : 600);
 
