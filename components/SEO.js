@@ -78,6 +78,8 @@ export default function SEO({
       {/* Open Graph (Facebook, WhatsApp, LinkedIn, Discord, Telegram, Slack) */}
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content={BRAND_NAME} />
+      <meta name="application-name" content={BRAND_NAME} />
+      <meta name="apple-mobile-web-app-title" content={BRAND_NAME} />
       <meta property="og:url" content={url} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={desc} />

@@ -241,7 +241,7 @@ export default function SiteFooter() {
             )}
           </p>
           <div className="flex flex-col gap-2 pt-1 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-            <span>© {new Date().getFullYear()} {SITE_NAME_PLAIN} (digiverse.top). {t("All rights reserved.")}</span>
+            <span>© {new Date().getFullYear()} {SITE_NAME_PLAIN}. {t("All rights reserved.")}</span>
             <span className="font-medium text-ink/75">{t("Cloud Digital Commerce")}</span>
           </div>
         </div>

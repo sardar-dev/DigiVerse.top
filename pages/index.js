@@ -198,8 +198,9 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
     "@graph": [
       {
         "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
         name: "DigiVerse",
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
         logo: `${SITE_URL}/logo-mark.png`,
         description: SITE_DESCRIPTION,
         sameAs: ["https://t.me/digiverse_top"],
@@ -229,8 +230,11 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
       },
       {
         "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
         name: "DigiVerse",
-        url: SITE_URL,
+        alternateName: ["DigiVerse Store"],
+        url: `${SITE_URL}/`,
+        publisher: { "@id": `${SITE_URL}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
           target: `${SITE_URL}/?q={search_term_string}#catalog`,
@@ -287,7 +291,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
     <div className="flex min-h-screen flex-col bg-bg font-body text-ink">
       <SEO
         fullTitleOverride={`DigiVerse – Buy Muse AI Tokens from ${musePriceText} | Digital Subscriptions`}
-        description={`Buy Muse AI Tokens on your own account from ${musePriceText} per 1 billion tokens. Invite code only, auto delivery in 10–15 minutes, USDT payment. Also Office 365, Canva, Gemini, Duolingo, STEAM and more at DigiVerse.top.`}
+        description={`Buy Muse AI Tokens on your own account from ${musePriceText} per 1 billion tokens. Invite code only, auto delivery in 10–15 minutes, USDT payment. Also Office 365, Canva, Gemini, Duolingo, STEAM and more at DigiVerse.`}
         keywords="digital software licenses, Muse AI tokens, buy Muse AI tokens, cheap license keys, Windows keys, office licenses, crypto software store, USDT digital goods, instant digital delivery, DigiVerse"
         jsonLd={storeJsonLd}
       />

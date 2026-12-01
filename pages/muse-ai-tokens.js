@@ -114,12 +114,12 @@ export default function MuseTokens({ products }) {
         "Buy Muse AI tokens with USDT, USDC or wallet balance. How the top-up works, what it costs, delivery time, and how it compares with buying from Meta.",
       dateModified: LAST_UPDATED,
       inLanguage: "en",
-      isPartOf: { "@type": "WebSite", name: "DigiVerse", url: SITE_URL },
+      isPartOf: { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: "DigiVerse", url: `${SITE_URL}/` },
     },
     {
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
         { "@type": "ListItem", position: 2, name: "Muse AI Tokens", item: url },
       ],
     },
