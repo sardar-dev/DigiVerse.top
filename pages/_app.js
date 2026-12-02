@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import Script from "next/script";
 import WhatsAppButton from "../components/WhatsAppButton";
 import NoticePopup from "../components/NoticePopup";
+import AdminMessagePopup from "../components/AdminMessagePopup";
 import ToastContainer from "../components/ui/Toast";
 import * as fpixel from "../lib/fpixel";
 import * as gtm from "../lib/gtm";
@@ -108,6 +109,7 @@ export default function App({ Component, pageProps }) {
       <Component {...pageProps} />
       {!isAdmin && <WhatsAppButton />}
       {!isAdmin && <NoticePopup />}
+      {!isAdmin && <AdminMessagePopup />}
       <ToastContainer />
     </>
   );
