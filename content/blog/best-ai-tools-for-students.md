@@ -107,6 +107,8 @@ If you qualify for a free student plan, use it first. If you do not, or the offe
 
 Start free for a month, notice where the limits actually slow you down, and only then pay for the one tool that fixes that problem.
 
+Tip: whichever tool you pick, clearer prompts get better answers. See [how to write better AI prompts](/how-to-write-better-ai-prompts) for a simple formula and 10 examples.
+
 ## Frequently asked questions
 
 ### What is the best free AI tool for students?

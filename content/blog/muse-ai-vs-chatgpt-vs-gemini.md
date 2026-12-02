@@ -101,6 +101,8 @@ Availability has been rolling out step by step. Muse Spark started in the United
 
 You can try Muse AI for free in the Meta AI app or on meta.ai where it is available. If you already have a Muse account and need more usage, you can see our top-up options on the [Muse AI tokens page](/muse-ai-tokens). Prices and stock change, so check the page for the current offer. We are an independent reseller and are not affiliated with Meta, so always read the product page for exactly what is included.
 
+Tip: whichever tool you pick, clearer prompts get better answers. See [how to write better AI prompts](/how-to-write-better-ai-prompts) for a simple formula and 10 examples.
+
 ## Frequently asked questions
 
 ### Is Muse AI free?
