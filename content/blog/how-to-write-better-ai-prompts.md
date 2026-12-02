@@ -165,13 +165,3 @@ It is best not to. Avoid passwords, ID numbers, bank details and private files. 
 ### Do these tips work for image AI tools too?
 
 The same ideas help: be specific about the subject, style, colors and mood. Image tools have their own settings, so check each tool's guide.
-
-## Sources
-
-- [Prompting best practices: be clear and direct (Anthropic)](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/be-clear-and-direct)
-- [Best practices for prompt engineering with the OpenAI API (OpenAI Help Center)](https://help.openai.com/en/articles/6654000-best-practices-for-prompt-engineering-with-the-openai-api)
-- [How to write effective AI prompts (Meta AI)](https://ai.meta.com/learn/ai-basics/how-to-write-effective-ai-prompts-tips-and-examples/)
-- [Writing effective prompts (Google Workspace)](https://workspace.google.com/intl/en_ph/resources/ai/writing-effective-prompts)
-- [7 AI mistakes I wish someone had told me about (Tom's Guide)](https://www.tomsguide.com/ai/7-ai-mistakes-i-wish-someone-had-told-me-about-when-i-started)
-- [10 mistakes to avoid when writing AI prompts (Dummies)](https://www.dummies.com/article/technology/information-technology/ai/10-mistakes-to-avoid-when-writing-ai-prompts-302451/)
-- [Prompt engineering best practices (DigitalOcean)](https://www.digitalocean.com/resources/articles/prompt-engineering-best-practices)
