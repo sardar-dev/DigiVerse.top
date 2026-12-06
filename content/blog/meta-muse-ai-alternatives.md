@@ -167,6 +167,8 @@ Then test your top two for one week on a real task from your day. Do not judge a
 - **Paying yearly before testing.** Start monthly and cancel if it does not fit.
 - **Using a VPN to get around country limits.** It can break the terms of the service and put your account at risk.
 
+Want ready-made prompts for Muse? Browse our [100+ Muse AI prompts](/muse-ai-prompts), all free to copy.
+
 ## Frequently asked questions
 
 ### What is the best Meta Muse alternative?

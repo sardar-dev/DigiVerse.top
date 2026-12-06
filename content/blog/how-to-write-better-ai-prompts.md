@@ -136,6 +136,8 @@ Often, yes. Many AI tools count tokens for everything you send and everything th
 
 Disclosure: DigiVerse sells Muse AI token top-ups and is not affiliated with Meta, OpenAI, Google or Anthropic. If you use Muse, you can see our current options on the [Muse AI tokens page](/muse-ai-tokens). Wondering about other tools? See [Meta Muse AI alternatives](/meta-muse-ai-alternatives).
 
+Want ready-made prompts for Muse? Browse our [100+ Muse AI prompts](/muse-ai-prompts), all free to copy.
+
 ## Frequently asked questions
 
 ### What is the best formula for an AI prompt?

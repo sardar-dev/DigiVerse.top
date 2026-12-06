@@ -1,7 +1,9 @@
 import Link from "next/link";
+import PromptCard from "./PromptCard";
 
 // Tiny, dependency-free renderer for the blog's plain-text format:
 //   ## Heading   ### Subheading   - bullet   1. numbered   **bold**   [text](url)
+//   > copy-ready prompt box (consecutive ">" lines form one box)
 // Builds React elements (never raw HTML), and only allows internal or
 // https links.
 function inline(text, k) {
@@ -40,6 +42,7 @@ export default function Markdown({ source }) {
   const out = [];
   let para = [];
   let list = null; // { ordered, items }
+  let quote = [];
   let n = 0;
 
   const flushPara = () => {
@@ -50,6 +53,12 @@ export default function Markdown({ source }) {
         </p>
       );
       para = [];
+    }
+  };
+  const flushQuote = () => {
+    if (quote.length) {
+      out.push(<PromptCard key={`q${n++}`} text={quote.join("\n").trim()} />);
+      quote = [];
     }
   };
   const flushList = () => {
@@ -69,6 +78,12 @@ export default function Markdown({ source }) {
   for (const raw of lines) {
     const line = raw.trimEnd();
     let m;
+    if ((m = line.match(/^>\s?(.*)/))) {
+      flushPara(); flushList();
+      quote.push(m[1]);
+      continue;
+    }
+    flushQuote();
     if (!line.trim()) {
       flushPara();
       flushList();
@@ -93,5 +108,6 @@ export default function Markdown({ source }) {
   }
   flushPara();
   flushList();
+  flushQuote();
   return <div className="space-y-4 text-[15px] sm:text-base">{out}</div>;
 }
