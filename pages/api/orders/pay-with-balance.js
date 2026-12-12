@@ -215,7 +215,10 @@ export default async function handler(req, res) {
     const refundableErrors = [
       "out_of_stock_refund_pending",
       "fulfillment_failed_refund_pending",
-      "fulfillment_uncertain_pending_review",
+      // NOT "fulfillment_uncertain_pending_review": an uncertain result (e.g. a
+      // supplier timeout) may mean the supplier DID fulfil the order. Refunding
+      // here would give the customer the goods and the money. The order stays
+      // in needs_reconciliation for an admin to confirm, then deliver or refund.
     ];
     if (refundableErrors.includes(result.error)) {
       try {
