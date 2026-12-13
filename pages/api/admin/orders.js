@@ -3,6 +3,7 @@ import { requireAdmin } from "../../../lib/requireAdmin";
 import { supplierLabels } from "../../../lib/suppliers";
 import { settleAllBuffOrders, placeBuffOrder, settleBuffOrder, resolveBuffProvider } from "../../../lib/tunvnBuff";
 import { cleanupExpiredPendingOrders } from "../../../lib/orderCleanup";
+import { emailOrderDelivered } from "../../../lib/notifyCustomer";
 
 let lastCleanupAt = 0;
 
@@ -171,6 +172,8 @@ export default async function handler(req, res) {
         await supabaseAdmin.rpc("release_reserved_gifts", { p_order_id: id });
       } catch {}
     }
+
+    if (status === "delivered") await emailOrderDelivered(id);
 
     return res.status(200).json({ success: true });
   }
