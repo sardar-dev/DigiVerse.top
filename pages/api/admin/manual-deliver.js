@@ -1,6 +1,5 @@
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { requireAdmin } from "../../../lib/requireAdmin";
-import { emailOrderDelivered } from "../../../lib/notifyCustomer";
 
 export default async function handler(req, res) {
   const session = await requireAdmin(req, res);
@@ -50,8 +49,6 @@ export default async function handler(req, res) {
       p_is_estimated: true,
     });
   }
-
-  await emailOrderDelivered(data.id);
 
   return res.status(200).json({ success: true });
 }
