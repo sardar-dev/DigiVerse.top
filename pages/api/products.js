@@ -1,4 +1,5 @@
 import { fetchStorefrontProducts } from "../../lib/storefrontProducts";
+import { collapseVariants } from "../../lib/productVariants";
 
 
 // Storefront reads from our local Supabase cache, never live from
@@ -26,5 +27,5 @@ export default async function handler(req, res) {
     "public, s-maxage=30, stale-while-revalidate=120"
   );
 
-  return res.status(200).json({ success: true, products: data });
+  return res.status(200).json({ success: true, products: collapseVariants(data) });
 }

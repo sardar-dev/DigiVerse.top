@@ -14,6 +14,7 @@ import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
 import PageContainer from "../components/layout/PageContainer";
 import ProductCard from "../components/ui/ProductCard";
+import { collapseVariants } from "../lib/productVariants";
 import Alert from "../components/ui/Alert";
 import { PrimaryButton, SecondaryButton } from "../components/ui/Button";
 import { EmptyState, ErrorState } from "../components/ui/States";
@@ -30,14 +31,16 @@ export async function getServerSideProps({ query, locale, res }) {
   // every page view.
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
   const { data } = await fetchStorefrontProducts();
-  const list = data || [];
+  const fullList = data || [];
+  // Products merged as options (e.g. 1 Month / 2 Months) show as one card.
+  const list = collapseVariants(fullList);
 
   // Permanent 301 redirect legacy /?product=<id> or /?buy=<id> queries
   // to dedicated SEO-optimized product pages (e.g. /buy-muse-ai-tokens).
   const rawParam = query?.product || query?.buy;
   if (rawParam) {
     const rawId = fromProductCode(rawParam);
-    const matched = list.find(
+    const matched = fullList.find(
       (p) =>
         String(p.id) === String(rawId) ||
         String(p.id) === String(rawParam) ||

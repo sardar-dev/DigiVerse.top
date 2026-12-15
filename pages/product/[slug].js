@@ -20,6 +20,7 @@ import { getReferralSettings } from "../../lib/referralSettings";
 import { supabase } from "../../lib/supabaseClient";
 import * as fpixel from "../../lib/fpixel";
 import { merchantOfferExtras } from "../../lib/merchantOffer";
+import { collapseVariants, variantsFor, sameVariantGroup } from "../../lib/productVariants";
 
 const RESERVED_PATHS = new Set([
   "api",
@@ -99,8 +100,10 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
     };
   }
 
-  const related = products
-    .filter((p) => String(p.id) !== String(product.id))
+  const variants = variantsFor(products, product);
+
+  const related = collapseVariants(products)
+    .filter((p) => String(p.id) !== String(product.id) && !sameVariantGroup(p, product))
     .filter((p) => (product.category ? p.category === product.category : true))
     .slice(0, 4);
 
@@ -153,12 +156,16 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
         inStock: !Boolean(p.is_out_of_stock) && (Number(p.available_stock || 0) > 0 || Boolean(p.tunvn_buff || p.buff_provider)),
       })),
       canonicalSlug,
+      variants,
       referralEnabled,
     },
   };
 }
 
-export default function ProductLandingPage({ product, canonicalSlug, related, referralEnabled }) {
+export default function ProductLandingPage({ product, canonicalSlug: ownSlug, variants = null, related, referralEnabled }) {
+  // All duration options of one product share a single canonical URL (the
+  // default option), so search engines see one page, not one per duration.
+  const canonicalSlug = variants?.primarySlug || ownSlug;
   const router = useRouter();
   const { t, locale } = useT();
 
@@ -862,6 +869,38 @@ export default function ProductLandingPage({ product, canonicalSlug, related, re
                               >
                                 {giftsToRedeem > 0 ? t("Don't use") : t("Use box")}
                               </button>
+                            </div>
+                          )}
+
+                          {/* Duration / option selector (products merged as options) */}
+                          {variants && (
+                            <div className="space-y-2">
+                              <div className="text-xs font-bold text-ink">{t("Duration")}</div>
+                              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("Duration")}>
+                                {variants.options.map((v) => (
+                                  <button
+                                    key={v.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={v.current}
+                                    disabled={creating}
+                                    onClick={() => {
+                                      if (!v.current) router.push(`/product/${v.slug}`, undefined, { scroll: false });
+                                    }}
+                                    className={`rounded-xl border px-3 py-2.5 text-start transition-all cursor-pointer ${
+                                      v.current
+                                        ? "border-brand bg-brand-soft ring-2 ring-brand/30"
+                                        : "border-border bg-surface hover:border-brand/40"
+                                    }`}
+                                  >
+                                    <div className="text-sm font-bold text-ink">{v.label}</div>
+                                    <div className="text-xs text-muted" dir="ltr">
+                                      ${v.price.toFixed(2)}
+                                      {!v.inStock && <span className="ms-1.5 text-danger">· {t("Out of stock")}</span>}
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           )}
 

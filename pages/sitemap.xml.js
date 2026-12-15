@@ -2,6 +2,7 @@ import { SITE_URL } from "../lib/siteConfig";
 import { getAllPosts } from "../lib/blog";
 import { fetchStorefrontProducts } from "../lib/storefrontProducts";
 import { slugifyProduct } from "../lib/productSlug";
+import { collapseVariants } from "../lib/productVariants";
 
 const STATIC_PAGES = [
   { path: "", changefreq: "daily", priority: "1.0" },
@@ -35,7 +36,7 @@ export async function getServerSideProps({ res }) {
   try {
     const { data: products } = await fetchStorefrontProducts();
     if (Array.isArray(products) && products.length > 0) {
-      productsXml = products
+      productsXml = collapseVariants(products)
         .filter((p) => Number(p.id) !== -99 && p.category !== "Demo / Testing 🧪")
         .map((p) => {
           const slug = slugifyProduct(p);

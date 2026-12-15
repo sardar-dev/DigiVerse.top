@@ -26,6 +26,9 @@ export default function ProductMerchandisingFields({ product, onSave, onCancel }
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState("");
   const [warranty, setWarranty] = useState(product.warranty || "");
+  const [variantGroup, setVariantGroup] = useState(product.variant_group || "");
+  const [variantLabel, setVariantLabel] = useState(product.variant_label || "");
+  const [variantOrder, setVariantOrder] = useState(product.variant_order ?? 0);
 
   async function handleRewriteWithAi() {
     setAiBusy(true);
@@ -54,6 +57,12 @@ export default function ProductMerchandisingFields({ product, onSave, onCancel }
       short_description: shortDescription.trim(),
       description: description.trim(),
       ...(hasAiField ? { ai_description: aiDescription.trim() || null } : {}),
+      // Only sent when changed, so saving other fields never depends on migration 057.
+      ...(variantGroup.trim() !== (product.variant_group || "") ||
+      variantLabel.trim() !== (product.variant_label || "") ||
+      Number(variantOrder) !== Number(product.variant_order ?? 0)
+        ? { variant_group: variantGroup.trim(), variant_label: variantLabel.trim(), variant_order: Number(variantOrder) || 0 }
+        : {}),
     });
   }
 
@@ -93,6 +102,32 @@ export default function ProductMerchandisingFields({ product, onSave, onCancel }
         maxLength={100}
         hint="Displayed on product landing page. If left blank, it displays 'Stated in product description'."
       />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FormInput
+          label="Merge group (optional)"
+          value={variantGroup}
+          onChange={(e) => setVariantGroup(e.target.value)}
+          placeholder="e.g. Surfshark VPN"
+          maxLength={120}
+          hint="Same name on several products = one product with a duration selector. Clear to unmerge."
+        />
+        <FormInput
+          label="Option label"
+          value={variantLabel}
+          onChange={(e) => setVariantLabel(e.target.value)}
+          placeholder="e.g. 1 Month"
+          maxLength={60}
+        />
+        <FormInput
+          label="Option order"
+          type="number"
+          min="0"
+          max="99"
+          value={variantOrder}
+          onChange={(e) => setVariantOrder(e.target.value)}
+          hint="1 = first / default"
+        />
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormInput
           label="Image/logo URL"

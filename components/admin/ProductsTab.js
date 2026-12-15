@@ -4,6 +4,7 @@ import { SecondaryButton, LinkButton } from "../ui/Button";
 import DataTable from "./DataTable";
 import BulkActionBar from "./BulkActionBar";
 import ProductMerchandisingFields from "./ProductMerchandisingFields";
+import MergeVariantsPanel from "./MergeVariantsPanel";
 
 const SUPPLIER_COLORS = {
   digitrust: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
@@ -146,6 +147,18 @@ export default function ProductsTab({
         onClear={clearSelection}
       />
 
+      {selected.size >= 2 && (
+        <MergeVariantsPanel
+          key={Array.from(selected).join(",")}
+          products={visibleProducts.filter((p) => selected.has(p.id))}
+          onClear={clearSelection}
+          onMerge={async (items) => {
+            for (const it of items) await updateProduct(it.id, it.patch);
+            clearSelection();
+          }}
+        />
+      )}
+
       <DataTable minWidth="min-w-[720px]">
         <thead>
           <tr className="text-left text-muted border-b border-border">
@@ -198,6 +211,14 @@ export default function ProductsTab({
                     {supplierFilter === "all" && (p.active_supplier || p.provider) && (p.provider !== "manual") && (
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${supplierColor(p.active_supplier || p.provider)}`}>
                         {supplierLabel(p.active_supplier || p.provider)}
+                      </span>
+                    )}
+                    {p.variant_group && (
+                      <span
+                        className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-900 dark:text-amber-300"
+                        title={`Merged option of "${p.variant_group}"`}
+                      >
+                        ⧉ {p.variant_group} · {p.variant_label || "?"}
                       </span>
                     )}
                     {p.featured && <span title="Featured">⭐</span>}

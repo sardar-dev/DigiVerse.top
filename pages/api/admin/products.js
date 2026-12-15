@@ -4,7 +4,7 @@ import { recomputeProduct } from "../../../lib/syncProducts";
 import { cleanTitle } from "../../../lib/cleanText";
 
 const LIST_COLUMNS =
-  "id, title, title_locked, active_supplier, provider, supplier_status, real_stock, available_stock, cost_price, sell_price, auto_price, auto_margin, selected, is_out_of_stock, featured, category, image_url, slug, warranty, low_stock_threshold, supplier_product_id";
+  "id, title, title_locked, active_supplier, provider, supplier_status, real_stock, available_stock, cost_price, sell_price, auto_price, auto_margin, selected, is_out_of_stock, featured, category, image_url, slug, warranty, low_stock_threshold, supplier_product_id, variant_group, variant_label, variant_order";
 
 export default async function handler(req, res) {
   const session = await requireAdmin(req, res);
@@ -165,7 +165,30 @@ export default async function handler(req, res) {
 
     // Description: admin can edit or override the supplier's full description.
     // Stored as-is; syncs never touch this field once it's been set manually.
-    const { description, ai_description, slug, warranty } = req.body || {};
+    const { description, ai_description, slug, warranty, variant_group, variant_label, variant_order } = req.body || {};
+    // Merge products as options of one product (migration 057). Empty group = unmerge.
+    const variantPatch = {};
+    if (variant_group !== undefined) {
+      const g = variant_group ? String(variant_group).trim().slice(0, 120) : "";
+      variantPatch.variant_group = g || null;
+      if (!g) {
+        variantPatch.variant_label = null;
+        variantPatch.variant_order = 0;
+      }
+    }
+    if (variant_label !== undefined && variantPatch.variant_group !== null) {
+      variantPatch.variant_label = variant_label ? String(variant_label).trim().slice(0, 60) : null;
+    }
+    if (variant_order !== undefined && variantPatch.variant_group !== null) {
+      variantPatch.variant_order = Math.max(0, Math.min(99, parseInt(variant_order, 10) || 0));
+    }
+    if (Object.keys(variantPatch).length > 0) {
+      const { error: vErr } = await supabaseAdmin.from("products").update(variantPatch).eq("id", id);
+      if (vErr) {
+        const hint = /variant_/i.test(vErr.message) ? "Run supabase/migration_057_product_variants.sql first." : vErr.message;
+        return res.status(500).json({ success: false, error: hint });
+      }
+    }
     if (description !== undefined) patch.description = description || null;
     if (ai_description !== undefined) {
       patch.ai_description = ai_description ? String(ai_description).trim().slice(0, 4000) : null;
