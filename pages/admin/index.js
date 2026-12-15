@@ -474,10 +474,13 @@ export default function Admin() {
     }
   }
 
-  async function loadDigitrustOrders() {
-    const res = await fetch("/api/admin/digitrust-orders");
+  async function loadDigitrustOrders(order) {
+    // With an order: a short verdict for that order. Without: the raw recent list.
+    const qs = order?.id ? `?order_id=${encodeURIComponent(order.id)}` : "";
+    const res = await fetch(`/api/admin/digitrust-orders${qs}`);
     const data = await res.json();
-    if (data.success) setDigitrustOrders(data.orders);
+    if (data.success) setDigitrustOrders(order?.id ? { check: data } : data.orders);
+    else alert(`DigiTrust check failed: ${data.error || "unknown error"}`);
   }
 
   async function retrySupplierOrder(order) {

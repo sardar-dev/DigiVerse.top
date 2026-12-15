@@ -123,9 +123,13 @@ export default function OrdersTab({
               Close
             </LinkButton>
           </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-muted">
-            {JSON.stringify(digitrustOrders, null, 2)}
-          </pre>
+          {digitrustOrders.check ? (
+            <DigitrustCheck check={digitrustOrders.check} />
+          ) : (
+            <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-muted">
+              {JSON.stringify(digitrustOrders, null, 2)}
+            </pre>
+          )}
         </div>
       )}
 
@@ -329,7 +333,7 @@ export default function OrdersTab({
                       <LinkButton onClick={() => onRetrySupplier(o)}>Retry (safe)</LinkButton>
                     ) : (
                       (!o.supplier || o.supplier === "digitrust") && (
-                        <LinkButton onClick={onCheckDigitrust}>Check DigiTrust</LinkButton>
+                        <LinkButton onClick={() => onCheckDigitrust(o)}>Check DigiTrust</LinkButton>
                       )
                     )}
                     <LinkButton onClick={() => onReconcileDelivered(o)}>Mark delivered</LinkButton>
@@ -355,5 +359,62 @@ export default function OrdersTab({
         </tbody>
       </DataTable>
     </>
+  );
+}
+
+// Short, readable result of "Check DigiTrust" for one order (no raw JSON).
+function DigitrustCheck({ check }) {
+  const { ours, match, how, nearby, verdict } = check;
+  const tone =
+    verdict.level === "ok"
+      ? "border-success/40 bg-success/10 text-ink"
+      : verdict.level === "bad"
+      ? "border-danger/40 bg-danger/10 text-ink"
+      : "border-amber-500/40 bg-amber-500/10 text-ink";
+  const row = (label, value) => (
+    <div className="flex justify-between gap-4 py-0.5">
+      <span className="text-muted">{label}</span>
+      <span className="text-right font-medium text-ink">{value ?? "—"}</span>
+    </div>
+  );
+  return (
+    <div className="text-sm">
+      <div className={`mb-3 rounded-lg border p-3 ${tone}`}>{verdict.text}</div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Our order #{ours.order_number}</p>
+          {row("Product", ours.product)}
+          {row("Quantity bought", ours.quantity)}
+          {row("Our status", ours.status)}
+          {row("Items saved here", ours.items_saved)}
+          {row("Reason", ours.reason)}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            DigiTrust {match ? `(matched ${how})` : ""}
+          </p>
+          {match ? (
+            <>
+              {row("Order id", match.id)}
+              {row("Status", match.status)}
+              {row("Product", match.product)}
+              {row("Quantity", match.quantity)}
+              {row("Items delivered", match.items)}
+              {row("Price", match.price)}
+              {row("Time", match.created_at)}
+            </>
+          ) : (
+            <p className="text-muted">No matching order found.</p>
+          )}
+        </div>
+      </div>
+      {!match && nearby?.length > 0 && (
+        <div className="mt-3 text-xs text-muted">
+          Nearby DigiTrust orders:{" "}
+          {nearby.map((n) => `#${n.id} (${n.product || "?"}, qty ${n.quantity ?? "?"}, ${n.status})`).join(" · ")}
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">Delivered logins/keys are not shown here, only counts.</p>
+    </div>
   );
 }
