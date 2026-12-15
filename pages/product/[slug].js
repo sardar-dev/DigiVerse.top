@@ -128,7 +128,7 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
         shortDescription: product.short_description || "",
         price: Number(product.sell_price) || 0,
         availableStock: isForcedOut ? 0 : Number(product.available_stock || 0),
-        inStock: !isForcedOut && (Number(product.available_stock || 0) > 0 || Boolean(product.tunvn_buff || product.buff_provider)),
+        inStock: !isForcedOut && (Number(product.available_stock || 0) > 0 || Boolean(product.topup)),
         isOutOfStock: isForcedOut,
         category: product.category || "Digital Software",
         imageUrl: product.image_url || null,
@@ -142,8 +142,7 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
         activationPlaceholder: product.activation_placeholder || null,
         minOrderQty: product.min_order_qty || 1,
         maxOrderQty: product.max_order_qty || null,
-        tunvn_buff: Boolean(product.tunvn_buff || product.buff_provider),
-        buff_provider: product.buff_provider || (product.tunvn_buff ? "tunvn" : null),
+        topup: Boolean(product.topup),
       },
       related: related.map((p) => ({
         id: String(p.id),
@@ -153,7 +152,7 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
         price: Number(p.sell_price) || 0,
         imageUrl: p.image_url || null,
         category: p.category || null,
-        inStock: !Boolean(p.is_out_of_stock) && (Number(p.available_stock || 0) > 0 || Boolean(p.tunvn_buff || p.buff_provider)),
+        inStock: !Boolean(p.is_out_of_stock) && (Number(p.available_stock || 0) > 0 || Boolean(p.topup)),
       })),
       canonicalSlug,
       variants,
@@ -216,7 +215,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
   // Check gift box availability for Muse AI tokens
   useEffect(() => {
     let active = true;
-    if (product.tunvn_buff || String(product.id) === "-12") {
+    if (product.topup || String(product.id) === "-12") {
       fetch("/api/wallet/gifts/available")
         .then((r) => r.json())
         .then((d) => {
@@ -231,11 +230,11 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     return () => {
       active = false;
     };
-  }, [product.id, product.tunvn_buff]);
+  }, [product.id, product.topup]);
 
   // Track Muse AI token buff delivery status
   useEffect(() => {
-    if (step !== "done" || !product?.tunvn_buff || !order?.id) return;
+    if (step !== "done" || !product?.topup || !order?.id) return;
     let stop = false;
     async function check() {
       try {
@@ -269,7 +268,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     return () => {
       stop = true;
     };
-  }, [step, product?.tunvn_buff, order?.id]);
+  }, [step, product?.topup, order?.id]);
 
   const isDemo = String(product.id) === "-99" || product.category === "Demo / Testing 🧪";
   const isManual =
@@ -676,7 +675,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                       <span className="font-bold text-ink block mt-0.5 text-xs sm:text-sm">
                         {isManual
                           ? t("Manual (1–6 hrs)")
-                          : product.tunvn_buff
+                          : product.topup
                           ? t("Auto Boost (1–2 min)")
                           : t("Instant (0-sec)")}
                       </span>
@@ -859,7 +858,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                           </div>
 
                           {/* Free Gift Box auto-applied banner for Muse AI */}
-                          {(product.tunvn_buff || String(product.id) === "-12") && availableGiftsData?.max_redeemable > 0 && (
+                          {(product.topup || String(product.id) === "-12") && availableGiftsData?.max_redeemable > 0 && (
                             <div className="rounded-xl border border-success/40 bg-success-soft/30 px-3.5 py-2.5 text-xs text-success flex items-center justify-between font-medium">
                               <span>🎁 {t("1 Free Gift Box auto-applied ({n} available)", { n: availableGiftsData.max_redeemable })}</span>
                               <button
@@ -920,7 +919,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                                   <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse"></span>
                                   <span>{t("Unlimited stock")}</span>
                                 </span>
-                              ) : product.availableStock > 0 && !product.tunvn_buff && (
+                              ) : product.availableStock > 0 && !product.topup && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[11px] font-medium text-muted border border-border">
                                   <span className="h-1.5 w-1.5 rounded-full bg-success"></span>
                                   <span>{product.availableStock} {t("available")}</span>
@@ -976,7 +975,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                               onChange={(e) => setActivationInfo(e.target.value)}
                               placeholder={product.activationPlaceholder || t("Enter {field}", { field: product.activationField })}
                               required
-                              hint={product.tunvn_buff ? t("Enter your Muse AI invite code to receive tokens.") : undefined}
+                              hint={product.topup ? t("Enter your Muse AI invite code to receive tokens.") : undefined}
                             />
                           )}
 
@@ -1066,7 +1065,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                                   ? t("Test Mode")
                                   : isManual
                                   ? t("Manual Dispatch")
-                                  : product.tunvn_buff
+                                  : product.topup
                                   ? t("Auto Boost")
                                   : t("Instant Stock")}
                               </span>
@@ -1176,7 +1175,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                             </div>
                             <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs" dir="ltr">
                               <span className="rounded-full border border-border bg-bg px-2.5 py-1 font-mono font-semibold text-ink">
-                                {currentTotalQty}× {product.tunvn_buff ? "1B" : t("Unit(s)")}
+                                {currentTotalQty}× {product.topup ? "1B" : t("Unit(s)")}
                               </span>
                               <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-1 font-mono font-bold text-success">
                                 {Number(total) > 0 ? `$${total} USDT` : `🎁 ${t("Free Gift Box")}`}
@@ -1197,7 +1196,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                           )}
 
                           {/* Muse AI Boost Delivery Status */}
-                          {product.tunvn_buff && buffState === "done" && (
+                          {product.topup && buffState === "done" && (
                             <div className="rounded-2xl border border-success/30 bg-success-soft p-4 space-y-1">
                               <div className="flex items-center gap-2 font-bold text-success">
                                 <span>🎉</span>
@@ -1209,7 +1208,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                             </div>
                           )}
 
-                          {product.tunvn_buff && buffState === "polling" && (
+                          {product.topup && buffState === "polling" && (
                             <div className="rounded-2xl border border-brand-light/50 bg-brand-soft p-4 space-y-2">
                               <div className="flex items-center gap-2.5 font-semibold text-ink">
                                 <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand border-t-transparent" />
@@ -1221,7 +1220,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                             </div>
                           )}
 
-                          {product.tunvn_buff && buffState === "failed" && (
+                          {product.topup && buffState === "failed" && (
                             <Alert variant="warning">
                               {t("Automated delivery requires quick verification. Please track status in My Orders or contact support.")}
                             </Alert>

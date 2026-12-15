@@ -40,15 +40,13 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         is_buff: true,
-        provider,
         allow_manual_fallback: true,
         max_qty: maxLimit,
-        unit_cost: unitCost,
       });
     }
 
     if (!tunvn.configured()) {
-      return res.status(200).json({ success: false, is_buff: true, provider: "tunvn", max_qty: 0, reason: "supplier_not_configured" });
+      return res.status(200).json({ success: false, is_buff: true, max_qty: 0, reason: "unavailable" });
     }
 
     let finalMax = maxLimit;
@@ -69,15 +67,12 @@ export default async function handler(req, res) {
       success: true,
       is_buff: true,
       max_qty: finalMax,
-      balance: balVal !== null ? Number(balVal.toFixed(4)) : null,
-      unit_cost: unitCost,
     });
   } catch (e) {
     return res.status(200).json({
       success: true,
       is_buff: true,
       max_qty: 30,
-      error: e.message,
     });
   }
 }
