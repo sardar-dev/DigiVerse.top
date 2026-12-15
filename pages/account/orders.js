@@ -514,7 +514,7 @@ export default function Orders() {
                   </div>
 
                   {/* ── Status-Specific Notification Callouts ── */}
-                  {o.status === "awaiting_manual_fulfillment" && <OrderProgress />}
+                  {o.status === "awaiting_manual_fulfillment" && <OrderProgress onCheck={load} />}
                   {o.status === "awaiting_manual_fulfillment" && o.products?.delivery && (
                     <div className="mt-4 flex items-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs text-warning">
                       <span>🕒</span>
