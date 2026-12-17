@@ -134,20 +134,24 @@ export default function StatsTab() {
 
         <div>
           <h3 className="mb-3 text-sm font-semibold text-ink">Last 12 months</h3>
-          <div className="space-y-1.5 rounded-xl border border-border bg-surface p-4 shadow-card">
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-card">
             {monthly.length === 0 && <p className="text-sm text-muted">No data yet.</p>}
             {monthly.map((m) => (
-              <div key={m.month} className="flex items-center gap-3 text-xs">
-                <span className="w-20 shrink-0 font-mono text-muted">{monthLabel(m.month)}</span>
-                <div className="h-2 flex-1 rounded-full bg-brand-soft">
+              <div key={m.month} className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="font-mono font-semibold text-ink">{monthLabel(m.month)}</span>
+                  <span className="font-mono text-muted">
+                    Sales <span className="text-ink">{money(m.sales)}</span> · Profit{" "}
+                    <span className="text-ink">{money(m.profit)}</span> · Orders{" "}
+                    <span className="text-ink">{m.orders}</span>
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-brand-soft">
                   <div
                     className="h-2 rounded-full bg-brand"
                     style={{ width: `${(m.sales / maxMonthly) * 100}%` }}
                   />
                 </div>
-                <span className="w-32 shrink-0 text-right font-mono text-ink" title={`${m.orders} delivered orders · profit ${money(m.profit)}`}>
-                  {money(m.sales)} <span className="text-muted">· {m.orders}</span>
-                </span>
               </div>
             ))}
             {monthly.length > 0 && (
@@ -159,7 +163,7 @@ export default function StatsTab() {
               </div>
             )}
             <p className="pt-1 text-[11px] text-muted">
-              Delivered orders only. Each row: sales · number of orders. Profit = sales minus our cost. Months follow UTC.
+              Delivered orders only. Profit = sales minus our cost. Months follow UTC.
             </p>
           </div>
         </div>
