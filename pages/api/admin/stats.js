@@ -163,6 +163,55 @@ async function statsFromRows(since7, since30) {
   return out;
 }
 
+// Income per month for the last N calendar months (UTC), oldest first, with
+// empty months filled in as zeros. Uses admin_monthly_stats (migration 059);
+// without it, adds up delivered orders from the last N months in code.
+async function getMonthly(months = 12) {
+  const now = new Date();
+  const keys = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    keys.push(d.toISOString().slice(0, 7));
+  }
+  const byMonth = new Map(keys.map((k) => [k, { month: k, orders: 0, sales: 0, profit: 0 }]));
+
+  const rpc = await supabaseAdmin.rpc("admin_monthly_stats", { p_months: months });
+  if (!rpc.error && Array.isArray(rpc.data)) {
+    for (const r of rpc.data) {
+      const m = byMonth.get(r.month);
+      if (m) {
+        m.orders = Number(r.orders) || 0;
+        m.sales = Number(r.sales) || 0;
+        m.profit = Number(r.profit) || 0;
+      }
+    }
+  } else {
+    const from = `${keys[0]}-01T00:00:00Z`;
+    const q = (cols) =>
+      supabaseAdmin
+        .from("orders")
+        .select(cols)
+        .eq("status", "delivered")
+        .gte("created_at", from)
+        .order("created_at", { ascending: false })
+        .limit(ORDER_ROW_CAP);
+    let res = await q("created_at, total, quantity, unit_cost, products(cost_price)");
+    if (res.error && /unit_cost/i.test(res.error.message)) res = await q("created_at, total, quantity, products(cost_price)");
+    for (const o of res.data || []) {
+      const m = byMonth.get(String(o.created_at).slice(0, 7));
+      if (!m) continue;
+      const t = Number(o.total) || 0;
+      m.orders++;
+      m.sales += t;
+      m.profit += t - Number(o.unit_cost ?? o.products?.cost_price ?? 0) * (o.quantity || 0);
+    }
+  }
+  return keys.map((k) => {
+    const m = byMonth.get(k);
+    return { month: k, orders: m.orders, sales: round(m.sales), profit: round(m.profit) };
+  });
+}
+
 export default async function handler(req, res) {
   const session = await requireAdmin(req, res);
   if (!session) return;
@@ -175,7 +224,7 @@ export default async function handler(req, res) {
     return q;
   };
 
-  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, rpc] =
+  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, rpc, monthly] =
     await Promise.all([
       count("profiles"),
       count("profiles", (q) => q.gte("created_at", since7)),
@@ -194,6 +243,7 @@ export default async function handler(req, res) {
         .order("stock_drops", { ascending: false })
         .limit(15),
       supabaseAdmin.rpc("admin_order_stats"),
+      getMonthly(12).catch(() => []),
     ]);
 
   const st = !rpc.error && rpc.data ? rpc.data : await statsFromRows(since7, since30);
@@ -219,6 +269,7 @@ export default async function handler(req, res) {
       byMethod: { onchain: 0, wallet_balance: 0, ...(st.by_method || {}) },
       avgOrderValue: delivered ? round(Number(st.sales) / delivered) : 0,
       daily: (st.daily || []).map((d) => ({ date: d.date, orders: Number(d.orders), revenue: Number(d.revenue) })),
+      monthly,
     },
     revenue: {
       total: round(st.sales),

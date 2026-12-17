@@ -41,7 +41,14 @@ export default function StatsTab() {
 
   const { users, orders, revenue, products, wallet } = stats;
   const statusRows = Object.entries(orders.byStatus).sort((a, b) => b[1] - a[1]);
-  const maxDaily = Math.max(1, ...orders.daily.map((d) => d.orders));
+  const monthly = orders.monthly || [];
+  const maxMonthly = Math.max(1, ...monthly.map((m) => m.sales));
+  const monthTotal = monthly.reduce(
+    (t, m) => ({ orders: t.orders + m.orders, sales: t.sales + m.sales, profit: t.profit + m.profit }),
+    { orders: 0, sales: 0, profit: 0 }
+  );
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthLabel = (k) => `${MONTHS[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`;
 
   return (
     <div className="space-y-10">
@@ -126,23 +133,34 @@ export default function StatsTab() {
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-ink">Last 14 days</h3>
+          <h3 className="mb-3 text-sm font-semibold text-ink">Last 12 months</h3>
           <div className="space-y-1.5 rounded-xl border border-border bg-surface p-4 shadow-card">
-            {orders.daily.length === 0 && <p className="text-sm text-muted">No recent orders.</p>}
-            {orders.daily.map((d) => (
-              <div key={d.date} className="flex items-center gap-3 text-xs">
-                <span className="w-20 font-mono text-muted">{d.date.slice(5)}</span>
+            {monthly.length === 0 && <p className="text-sm text-muted">No data yet.</p>}
+            {monthly.map((m) => (
+              <div key={m.month} className="flex items-center gap-3 text-xs">
+                <span className="w-20 shrink-0 font-mono text-muted">{monthLabel(m.month)}</span>
                 <div className="h-2 flex-1 rounded-full bg-brand-soft">
                   <div
                     className="h-2 rounded-full bg-brand"
-                    style={{ width: `${(d.orders / maxDaily) * 100}%` }}
+                    style={{ width: `${(m.sales / maxMonthly) * 100}%` }}
                   />
                 </div>
-                <span className="w-24 text-right font-mono text-ink">
-                  {d.orders} · {money(d.revenue)}
+                <span className="w-32 shrink-0 text-right font-mono text-ink" title={`${m.orders} delivered orders · profit ${money(m.profit)}`}>
+                  {money(m.sales)} <span className="text-muted">· {m.orders}</span>
                 </span>
               </div>
             ))}
+            {monthly.length > 0 && (
+              <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-xs">
+                <span className="font-semibold text-ink">12-month total</span>
+                <span className="font-mono text-ink">
+                  {money(monthTotal.sales)} sales · {money(monthTotal.profit)} profit · {monthTotal.orders} orders
+                </span>
+              </div>
+            )}
+            <p className="pt-1 text-[11px] text-muted">
+              Delivered orders only. Each row: sales · number of orders. Profit = sales minus our cost. Months follow UTC.
+            </p>
           </div>
         </div>
       </div>
