@@ -62,6 +62,12 @@ export default function ManualProductsTab({
     clearSelection();
   }
 
+  // "Same content for every order" product with a real stock number (not unlimited).
+  const sharedLimited =
+    Boolean(manualForm.auto_delivery) &&
+    manualForm.delivery_mode === "shared" &&
+    manualForm.shared_unlimited === false;
+
   return (
     <div className="max-w-3xl space-y-10">
       <div>
@@ -182,16 +188,19 @@ export default function ManualProductsTab({
             />
             <FormInput
               label="Stock"
-              value={manualForm.auto_delivery ? "" : manualForm.available_stock}
+              value={manualForm.auto_delivery && !sharedLimited ? "" : manualForm.available_stock}
               onChange={(e) => setManualForm({ ...manualForm, available_stock: e.target.value })}
               type="number"
               step="1"
+              min="0"
               className="font-mono"
-              disabled={manualForm.auto_delivery}
+              disabled={manualForm.auto_delivery && !sharedLimited}
               placeholder={
                 manualForm.auto_delivery
                   ? manualForm.delivery_mode === "shared"
-                    ? "Unlimited"
+                    ? sharedLimited
+                      ? "How many can be sold"
+                      : "Unlimited"
                     : "Counted from boxes"
                   : undefined
               }
@@ -283,6 +292,7 @@ export default function ManualProductsTab({
               </FormSelect>
 
               {manualForm.delivery_mode === "shared" ? (
+                <>
                 <FormTextarea
                   label="Content sent to every buyer"
                   value={manualForm.shared_delivery_text || ""}
@@ -290,8 +300,35 @@ export default function ManualProductsTab({
                   rows={6}
                   placeholder={"Download: https://example.com/your-file\nPassword: 1234\nSetup guide: https://example.com/guide"}
                   className="font-mono text-xs"
-                  hint="Every order on this product receives exactly this text right after payment. Stock is unlimited, so it never runs out. Use unique boxes instead if each customer needs their own account or key. Keep it private: don't put it in the product description."
+                  hint="Every order on this product receives exactly this text right after payment. Use unique boxes instead if each customer needs their own account or key. Keep it private: don't put it in the product description."
                 />
+                <label className="flex items-start gap-2 rounded-lg border border-border bg-bg p-3 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={manualForm.shared_unlimited !== false}
+                    onChange={(e) =>
+                      setManualForm({
+                        ...manualForm,
+                        shared_unlimited: e.target.checked,
+                        // Unticking: don't leave the old "unlimited" 9999 in the box as if it were a real limit.
+                        available_stock:
+                          !e.target.checked && Number(manualForm.available_stock) >= 9999
+                            ? ""
+                            : manualForm.available_stock,
+                      })
+                    }
+                    className="mt-0.5 h-4 w-4 accent-brand"
+                  />
+                  <span>
+                    <strong>Unlimited stock</strong>
+                    <span className="block text-xs text-muted">
+                      Tick for a file or link that never runs out. Untick to set how many can be sold: type the
+                      number in the Stock box above. Each order uses it up, and the product shows "Out of
+                      stock" at 0. To add more later, edit the Stock number and save.
+                    </span>
+                  </span>
+                </label>
+                </>
               ) : (
               <>
               <FormTextarea
@@ -660,7 +697,11 @@ export default function ManualProductsTab({
                   {p.available_stock}
                   {p.auto_delivery && (
                     <span className="ml-1.5 rounded-full bg-success-soft px-2 py-0.5 font-sans text-[10px] font-medium text-success">
-                      {p.delivery_mode === "shared" ? "auto · same for all" : "auto"}
+                      {p.delivery_mode === "shared"
+                        ? p.shared_stock_limited
+                          ? "auto · same for all · limited"
+                          : "auto · same for all"
+                        : "auto"}
                     </span>
                   )}
                 </td>

@@ -11,6 +11,7 @@ async function saveSharedText(productId, text) {
   if (error) throw new Error(error.message);
 }
 const MIGRATION_053 = "Run supabase/migration_053_shared_delivery.sql in Supabase first.";
+const MIGRATION_058 = "Run supabase/migration_058_shared_stock_limit.sql in Supabase first.";
 const MIGRATION_054 = "Run supabase/migration_055_satu_buff.sql in the Supabase SQL Editor first to enable Ppure Store / Satu Digital API fulfillment.";
 
 // Inserts delivery boxes for an auto-delivery product and recounts its
@@ -88,6 +89,7 @@ export default async function handler(req, res) {
       box_split, // "separator" (--- lines) | "line" (one box per line)
       delivery_mode, // "unique" (a box per order) | "shared" (same text for every order)
       shared_delivery_text, // the text every buyer gets when delivery_mode is "shared"
+      shared_unlimited, // shared products only: false = keep a real stock number (migration 058)
       sell_price_delta_percent, // bulk-only: e.g. 5 for +5%
       slug,
       warranty,
@@ -203,7 +205,14 @@ export default async function handler(req, res) {
       if (isShared && !sharedText) {
         return res.status(400).json({ success: false, error: "shared_text_required" });
       }
-      const stock = isShared ? SHARED_STOCK : auto_delivery === true ? 0 : Number(available_stock);
+      const sharedLimited = isShared && shared_unlimited === false;
+      const stock = isShared
+        ? sharedLimited
+          ? Number(available_stock)
+          : SHARED_STOCK
+        : auto_delivery === true
+          ? 0
+          : Number(available_stock);
       if (!Number.isInteger(stock) || stock < 0) {
         return res.status(400).json({ success: false, error: "invalid_stock" });
       }
@@ -233,6 +242,7 @@ export default async function handler(req, res) {
         // Only sent when on, so normal products work before migration_012 / 034 / 054.
         ...(auto_delivery === true ? { auto_delivery: true } : {}),
         ...(isShared ? { delivery_mode: "shared" } : {}),
+        ...(sharedLimited ? { shared_stock_limited: true } : {}),
         ...(effectiveTunvnBuff ? { tunvn_buff: true } : {}),
         ...(normalizedBuffProvider ? { buff_provider: normalizedBuffProvider } : {}),
         ...(delivery_badge ? { delivery_badge } : {}),
@@ -285,7 +295,11 @@ export default async function handler(req, res) {
       }
 
       if (insertErr) {
-        const msg = /delivery_mode/i.test(insertErr.message) ? MIGRATION_053 : insertErr.message;
+        const msg = /shared_stock_limited/i.test(insertErr.message)
+          ? MIGRATION_058
+          : /delivery_mode/i.test(insertErr.message)
+            ? MIGRATION_053
+            : insertErr.message;
         return res.status(500).json({ success: false, error: msg });
       }
 
@@ -346,6 +360,8 @@ export default async function handler(req, res) {
     }
     const wasShared = existing.delivery_mode === "shared";
     const nowShared = nowAuto && (delivery_mode !== undefined ? delivery_mode === "shared" : wasShared);
+    const wasLimited = existing.shared_stock_limited === true;
+    const nowLimited = nowShared && (shared_unlimited !== undefined ? shared_unlimited === false : wasLimited);
     if (nowShared) {
       if (!sharedText) {
         // Keep the saved text if the form did not send a new one.
@@ -356,10 +372,27 @@ export default async function handler(req, res) {
           .maybeSingle();
         if (!cur?.content) return res.status(400).json({ success: false, error: "shared_text_required" });
       }
-      // Unlimited stock: nothing to count and nothing to decrement.
-      patch.available_stock = SHARED_STOCK;
-      patch.real_stock = SHARED_STOCK;
+      if (nowLimited) {
+        // Limited: a real number the admin sets; every paid order uses it up.
+        const raw = available_stock;
+        if (raw !== undefined && raw !== null && raw !== "") {
+          const stock = Number(raw);
+          if (!Number.isInteger(stock) || stock < 0) {
+            return res.status(400).json({ success: false, error: "invalid_stock" });
+          }
+          patch.available_stock = stock;
+          patch.real_stock = stock;
+        } else if (!wasLimited) {
+          return res.status(400).json({ success: false, error: "invalid_stock" });
+        }
+      } else {
+        // Unlimited stock: nothing to count and nothing to decrement.
+        patch.available_stock = SHARED_STOCK;
+        patch.real_stock = SHARED_STOCK;
+      }
     }
+    // Only written when it changes, so saving works before migration 058.
+    if (nowLimited !== wasLimited) patch.shared_stock_limited = nowLimited;
     if (nowShared !== wasShared) patch.delivery_mode = nowShared ? "shared" : "unique";
 
     // While auto-delivery is on, stock is computed from the boxes.
@@ -455,7 +488,11 @@ export default async function handler(req, res) {
     }
 
     if (updateErr) {
-      const msg = /delivery_mode/i.test(updateErr.message) ? MIGRATION_053 : updateErr.message;
+      const msg = /shared_stock_limited/i.test(updateErr.message)
+        ? MIGRATION_058
+        : /delivery_mode/i.test(updateErr.message)
+          ? MIGRATION_053
+          : updateErr.message;
       return res.status(500).json({ success: false, error: msg });
     }
     let addedBoxes = 0;

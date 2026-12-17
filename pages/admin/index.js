@@ -185,6 +185,7 @@ export default function Admin() {
       box_split: "separator",
       delivery_mode: "unique",
       shared_delivery_text: "",
+      shared_unlimited: true,
     };
   }
 
@@ -197,6 +198,15 @@ export default function Admin() {
 
   async function saveManualProduct() {
     setManualMessage("");
+    if (
+      manualForm.auto_delivery &&
+      manualForm.delivery_mode === "shared" &&
+      manualForm.shared_unlimited === false &&
+      (String(manualForm.available_stock).trim() === "" || !(Number(manualForm.available_stock) >= 0))
+    ) {
+      setManualMessage("Type the stock number, or tick Unlimited stock.");
+      return;
+    }
     const body = {
       ...(manualForm.id !== null ? { id: manualForm.id } : {}),
       title: manualForm.title,
@@ -242,6 +252,8 @@ export default function Admin() {
               ? {
                   delivery_mode: manualForm.delivery_mode || "unique",
                   shared_delivery_text: manualForm.shared_delivery_text || "",
+                  // Only matters for "shared"; the stock number itself is sent as available_stock.
+                  shared_unlimited: manualForm.shared_unlimited !== false,
                 }
               : {}),
           }
@@ -307,6 +319,7 @@ export default function Admin() {
       delivery_mode: p.delivery_mode === "shared" ? "shared" : "unique",
       _hadMode: p.delivery_mode === "shared" ? "shared" : "unique",
       shared_delivery_text: p.shared_delivery_text || "",
+      shared_unlimited: p.shared_stock_limited !== true,
     });
   }
 
