@@ -72,6 +72,12 @@ function DeliveredItems({ items }) {
   );
 }
 
+// 0x0e420f…3aed : the full value is still what gets copied.
+const shortHash = (h) => {
+  const s = String(h || "");
+  return s.length > 14 ? `${s.slice(0, 6)}…${s.slice(-4)}` : s;
+};
+
 const BUFF_SHORT = { tunvn: "TunVN", ppure: "Ppure", satu: "Satu" };
 const BUFF_FULL = { tunvn: "TunVN", ppure: "Ppure Store", satu: "Satu Digital" };
 
@@ -92,74 +98,16 @@ export default function OrdersTab({
   onReload,
   refreshingOrders = false,
 }) {
-  return (
+
+  // ---- shared cell contents: used by both the wide table and the small-screen cards ----
+  const orderCell = (o) => (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <FormInput
-          value={orderSearch}
-          onChange={(e) => setOrderSearch(e.target.value)}
-          placeholder="Search by order #, customer email, product, status, tx hash or supplier order id…"
-          className="min-w-[220px] flex-1"
-          aria-label="Search orders"
-        />
-        {onRefresh && (
-          <SecondaryButton
-            onClick={onRefresh}
-            disabled={refreshingOrders}
-            title="Refresh orders and settle any fulfilling deliveries"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <span className={refreshingOrders ? "inline-block animate-spin" : ""} aria-hidden="true">↻</span>
-            <span>{refreshingOrders ? "Refreshing…" : "Refresh"}</span>
-          </SecondaryButton>
-        )}
-      </div>
-
-      {digitrustOrders && (
-        <div className="mb-4 rounded-xl border border-border bg-surface p-4 shadow-card">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-semibold text-ink">DigiTrust's recent orders</span>
-            <LinkButton onClick={() => setDigitrustOrders(null)} className="text-xs">
-              Close
-            </LinkButton>
-          </div>
-          {digitrustOrders.check ? (
-            <DigitrustCheck check={digitrustOrders.check} />
-          ) : (
-            <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-muted">
-              {JSON.stringify(digitrustOrders, null, 2)}
-            </pre>
-          )}
-        </div>
-      )}
-
-      <DataTable minWidth="min-w-[900px]">
-        <thead>
-          <tr className="text-left text-muted border-b border-border">
-            <th className="py-3 px-4">Order</th>
-            <th className="py-3 px-4">Customer</th>
-            <th className="py-3 px-4">Product</th>
-            <th className="py-3 px-4">Financials</th>
-            <th className="py-3 px-4">Delivery</th>
-            <th className="py-3 px-4">Tx hash</th>
-            <th className="py-3 px-4">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibleOrders.map((o) => {
-            const sale = Number(o.total);
-            const cost = o.unit_cost != null ? Number(o.unit_cost) * Number(o.quantity) : null;
-            const profit = cost != null ? sale - cost : null;
-            return (
-              <tr key={o.id} className="border-b border-border align-top last:border-0">
-              {/* Order # + Status */}
-              <td className="py-3 px-4 whitespace-nowrap">
                 <div className="font-mono text-sm text-ink">{o.order_number}</div>
                 <div className="mt-1"><StatusBadge status={o.status} /></div>
                 {o.failure_reason && (() => {
                   const notice = formatSupplierNotice(o.failure_reason);
                   return (
-                    <div className="mt-2 max-w-[220px] whitespace-normal rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-left">
+                    <div className="mt-2 max-w-full whitespace-normal rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-left">
                       <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-400">
                         <span aria-hidden="true">⚠️</span>
                         <span>{notice.summary || "API / Supplier Error"}</span>
@@ -170,9 +118,10 @@ export default function OrdersTab({
                     </div>
                   );
                 })()}
-              </td>
-              {/* Customer + paid with */}
-              <td className="py-3 px-4 max-w-[210px] break-all text-ink">
+    </>
+  );
+  const customerCell = (o) => (
+    <>
                 {o.user_email ? (
                   <TouchCopy value={o.user_email} />
                 ) : o.user_username ? (
@@ -193,9 +142,10 @@ export default function OrdersTab({
                   <TouchCopy value={o.email} prefix="Delivery:" className="mt-1" />
                 )}
                 <div className="mt-1 text-xs text-muted">{o.paid_with || "onchain"}</div>
-              </td>
-              {/* Product + supplier */}
-              <td className="py-3 px-4 text-ink">
+    </>
+  );
+  const productCell = (o) => (
+    <>
                 {o.products?.title}
                 {o.supplier && <div className="text-xs text-muted">via {o.supplier_label || o.supplier}</div>}
                 {(() => {
@@ -212,9 +162,14 @@ export default function OrdersTab({
                   }
                   return null;
                 })()}
-              </td>
-              {/* Financials: sale + cost + profit */}
-              <td className="py-3 px-4 whitespace-nowrap font-mono text-sm">
+    </>
+  );
+  const moneyCell = (o) => {
+    const sale = Number(o.total);
+    const cost = o.unit_cost != null ? Number(o.unit_cost) * Number(o.quantity) : null;
+    const profit = cost != null ? sale - cost : null;
+    return (
+      <>
                 <div className="text-ink">
                   {o.quantity}× ${Number(o.unit_price).toFixed(2)}
                   {" = "}
@@ -233,18 +188,21 @@ export default function OrdersTab({
                     🎟️ {o.coupon_code} (−${Number(o.discount_amount).toFixed(2)})
                   </div>
                 )}
-              </td>
-              {/* Activation info + delivered items */}
-              <td className="py-3 px-4 max-w-[260px] text-xs">
+      </>
+    );
+  };
+  const deliveryCell = (o) => (
+    <>
                 {o.activation_info && (
                   <TouchCopy value={o.activation_info} className="mb-1.5" mono />
                 )}
                 <DeliveredItems items={o.items} />
-              </td>
-              <td className="py-3 px-4 max-w-[180px] break-all font-mono text-xs text-muted">
-                {o.tx_hash ? <TouchCopy value={o.tx_hash} mono /> : "—"}
-              </td>
-              <td className="py-3 px-4 space-x-3 whitespace-nowrap">
+    </>
+  );
+  const txCell = (o) =>
+    o.tx_hash ? <TouchCopy value={o.tx_hash} display={shortHash(o.tx_hash)} mono /> : <span className="text-muted">—</span>;
+  const actionsCell = (o) => (
+    <>
                 {o.status === "pending_payment" && (
                   <LinkButton onClick={() => setOrderStatus(o.id, "cancelled")}>Cancel</LinkButton>
                 )}
@@ -352,12 +310,139 @@ export default function OrdersTab({
                     Delete
                   </LinkButton>
                 )}
-              </td>
+    </>
+  );
+  const hasActions = (o) =>
+    ["pending_payment", "payment_submitted", "awaiting_manual_fulfillment", "fulfilling", "failed", "needs_reconciliation", "cancelled"].includes(o.status);
+  const hasDelivery = (o) => Boolean(o.activation_info) || (Array.isArray(o.items) ? o.items.length > 0 : Boolean(o.items));
+
+  const Field = ({ label, children, className = "" }) => (
+    <div className={`min-w-0 ${className}`}>
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</div>
+      {children}
+    </div>
+  );
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <FormInput
+          value={orderSearch}
+          onChange={(e) => setOrderSearch(e.target.value)}
+          placeholder="Search by order #, customer email, product, status, tx hash or supplier order id…"
+          className="min-w-[220px] flex-1"
+          aria-label="Search orders"
+        />
+        {onRefresh && (
+          <SecondaryButton
+            onClick={onRefresh}
+            disabled={refreshingOrders}
+            title="Refresh orders and settle any fulfilling deliveries"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <span className={refreshingOrders ? "inline-block animate-spin" : ""} aria-hidden="true">↻</span>
+            <span>{refreshingOrders ? "Refreshing…" : "Refresh"}</span>
+          </SecondaryButton>
+        )}
+      </div>
+
+      {digitrustOrders && (
+        <div className="mb-4 rounded-xl border border-border bg-surface p-4 shadow-card">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-sm font-semibold text-ink">DigiTrust's recent orders</span>
+            <LinkButton onClick={() => setDigitrustOrders(null)} className="text-xs">
+              Close
+            </LinkButton>
+          </div>
+          {digitrustOrders.check ? (
+            <DigitrustCheck check={digitrustOrders.check} />
+          ) : (
+            <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-muted">
+              {JSON.stringify(digitrustOrders, null, 2)}
+            </pre>
+          )}
+        </div>
+      )}
+
+
+      {/* Wide screens: one dense table with fixed column widths (no more 1-letter-wide columns). */}
+      <div className="hidden xl:block">
+        <DataTable minWidth="min-w-[1190px] table-fixed">
+          <colgroup>
+            <col className="w-[170px]" />
+            <col className="w-[190px]" />
+            <col className="w-[170px]" />
+            <col className="w-[150px]" />
+            <col className="w-[190px]" />
+            <col className="w-[160px]" />
+            <col className="w-[160px]" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-border text-left text-muted">
+              <th className="px-4 py-3">Order</th>
+              <th className="px-4 py-3">Customer</th>
+              <th className="px-4 py-3">Product</th>
+              <th className="px-4 py-3">Financials</th>
+              <th className="px-4 py-3">Delivery</th>
+              <th className="px-4 py-3">Tx hash</th>
+              <th className="px-4 py-3">Actions</th>
             </tr>
-            );
-          })}
-        </tbody>
-      </DataTable>
+          </thead>
+          <tbody>
+            {visibleOrders.map((o) => (
+              <tr key={o.id} className="border-b border-border align-top last:border-0">
+                <td className="px-4 py-3">{orderCell(o)}</td>
+                <td className="break-words px-4 py-3 text-ink">{customerCell(o)}</td>
+                <td className="break-words px-4 py-3 text-ink">{productCell(o)}</td>
+                <td className="px-4 py-3 font-mono text-sm">{moneyCell(o)}</td>
+                <td className="px-4 py-3 text-xs">{deliveryCell(o)}</td>
+                <td className="px-4 py-3 text-xs text-muted">{txCell(o)}</td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-col items-start gap-1.5">{actionsCell(o)}</div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      </div>
+
+      {/* Phones, tablets and small laptops: one card per order. */}
+      <div className="space-y-3 xl:hidden">
+        {visibleOrders.length === 0 && (
+          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted shadow-card">No orders found.</p>
+        )}
+        {visibleOrders.map((o) => (
+          <div key={o.id} className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card">
+            <div className="min-w-0">{orderCell(o)}</div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Customer">
+                <div className="break-words text-sm text-ink">{customerCell(o)}</div>
+              </Field>
+              <Field label="Product">
+                <div className="break-words text-sm text-ink">{productCell(o)}</div>
+              </Field>
+            </div>
+            <Field label="Financials">
+              <div className="font-mono text-sm">{moneyCell(o)}</div>
+            </Field>
+            {hasDelivery(o) && (
+              <Field label="Delivery">
+                <div className="text-xs">{deliveryCell(o)}</div>
+              </Field>
+            )}
+            {o.tx_hash && (
+              <Field label="Tx hash">
+                <div className="text-xs text-muted">{txCell(o)}</div>
+              </Field>
+            )}
+            {hasActions(o) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
+                {actionsCell(o)}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </>
   );
 }

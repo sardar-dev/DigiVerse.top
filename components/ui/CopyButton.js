@@ -54,7 +54,7 @@ export default function CopyButton({ value, label, className = "" }) {
 /**
  * Tactile click/tap-to-copy box for customer usernames, emails, links, and tx hashes.
  */
-export function TouchCopy({ value, prefix = "", mono = false, className = "" }) {
+export function TouchCopy({ value, prefix = "", mono = false, className = "", display }) {
   const [copied, setCopied] = useState(false);
   if (!value) return null;
 
@@ -77,7 +77,7 @@ export function TouchCopy({ value, prefix = "", mono = false, className = "" }) 
     >
       <span className={`min-w-0 flex-1 break-all leading-snug ${mono ? "font-mono text-[11px]" : ""}`}>
         {prefix && <span className="font-sans text-[11px] font-medium text-muted me-1">{prefix}</span>}
-        {value}
+        {display ?? value}
       </span>
       <span
         className={`mt-0.5 flex-shrink-0 inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-semibold ${
