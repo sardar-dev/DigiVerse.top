@@ -425,6 +425,18 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
   };
 
   const parsedQty = parseInt(quantity, 10) || 0;
+  // Quantity limits set by the admin (min defaults to 1, max empty = no limit).
+  const minQtyAllowed = Math.max(1, Number(product.minOrderQty) || 1);
+  const maxQtyAllowed = Number(product.maxOrderQty) > 0 ? Number(product.maxOrderQty) : null;
+  const qtyIsWhole = /^\d+$/.test(String(quantity).trim());
+  const qtyRangeError =
+    quantity === "" || parsedQty <= 0 || !qtyIsWhole
+      ? ""
+      : parsedQty < minQtyAllowed
+      ? describeError(t, "qty_below_minimum", undefined, undefined, undefined, minQtyAllowed)
+      : maxQtyAllowed !== null && parsedQty > maxQtyAllowed
+      ? describeError(t, "qty_exceeds_maximum", undefined, undefined, maxQtyAllowed)
+      : "";
   const maxRedeemableGifts = availableGiftsData?.max_redeemable || 0;
   const effectiveGifts = Math.min(giftsToRedeem, maxRedeemableGifts, parsedQty || 1);
   const unitPriceNum = Number(product.price) || 0;
@@ -475,8 +487,13 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     e.preventDefault();
     setError("");
 
-    if (parsedQty <= 0) {
+    if (parsedQty <= 0 || !qtyIsWhole) {
       setError(t("Please enter a valid quantity."));
+      return;
+    }
+    // Min / max apply to every product, not only manual ones.
+    if (qtyRangeError) {
+      setError(qtyRangeError);
       return;
     }
     if (product.requiresEmail && !email) {
@@ -484,16 +501,6 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
       return;
     }
     if (product.provider === "manual") {
-      const minQty = product.minOrderQty ?? 1;
-      const maxQty = product.maxOrderQty ?? null;
-      if (parsedQty < minQty) {
-        setError(describeError(t, "qty_below_minimum", undefined, undefined, undefined, minQty));
-        return;
-      }
-      if (maxQty !== null && parsedQty > maxQty) {
-        setError(describeError(t, "qty_exceeds_maximum", undefined, undefined, maxQty));
-        return;
-      }
       if (product.activationField && !activationInfo.trim()) {
         setError(describeError(t, "activation_info_required"));
         return;
@@ -929,7 +936,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setQuantity(String(Math.max(1, (parseInt(quantity, 10) || 1) - 1)))}
+                                onClick={() => setQuantity(String(Math.max(minQtyAllowed, (parseInt(quantity, 10) || minQtyAllowed) - 1)))}
                                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/90 bg-surface text-ink hover:bg-brand-soft hover:border-brand/40 font-bold text-xl shadow-2xs active:scale-95 transition-all cursor-pointer"
                                 aria-label="Decrease quantity"
                               >
@@ -941,17 +948,24 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                                 max={product.maxOrderQty || undefined}
                                 value={quantity}
                                 onChange={(e) => setQuantity(e.target.value)}
-                                className="h-11 flex-1 rounded-xl border border-border/90 bg-bg px-3 text-center font-mono text-lg font-extrabold text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none transition-all shadow-inner"
+                                aria-invalid={Boolean(qtyRangeError)}
+                                className={`h-11 flex-1 rounded-xl border bg-bg px-3 ${qtyRangeError ? "border-danger ring-2 ring-danger/20" : "border-border/90 focus:border-brand focus:ring-2 focus:ring-brand/20"}`
+                                  + " text-center font-mono text-lg font-extrabold text-ink focus:outline-none transition-all shadow-inner"}
                               />
                               <button
                                 type="button"
-                                onClick={() => setQuantity(String((parseInt(quantity, 10) || 0) + 1))}
+                                onClick={() => setQuantity(String(Math.min(maxQtyAllowed ?? Infinity, (parseInt(quantity, 10) || 0) + 1)))}
                                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/90 bg-surface text-ink hover:bg-brand-soft hover:border-brand/40 font-bold text-xl shadow-2xs active:scale-95 transition-all cursor-pointer"
                                 aria-label="Increase quantity"
                               >
                                 +
                               </button>
                             </div>
+                            {qtyRangeError && (
+                              <p role="alert" className="text-xs font-medium text-danger">
+                                {qtyRangeError}
+                              </p>
+                            )}
                           </div>
 
                           {/* Customer Email — only shown if this product explicitly requires it */}
@@ -1050,7 +1064,8 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
 
                           <button
                             type="submit"
-                            className="group relative flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:bg-brand-dark active:scale-[0.99] cursor-pointer"
+                            disabled={Boolean(qtyRangeError)}
+                            className="group relative flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:bg-brand-dark active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <span>{t("Continue to Review")}</span>
                             <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>

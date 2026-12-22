@@ -32,9 +32,12 @@ export default async function handler(req, res) {
   const userId = session?.user?.id || null;
   const isGuest = !userId;
 
-  const { product_id, quantity = 1, email, activation_info, coupon_code, gifts_to_redeem = 0 } = req.body || {};
+  const { product_id, quantity: rawQuantity = 1, email, activation_info, coupon_code, gifts_to_redeem = 0 } = req.body || {};
   let finalActivation = activation_info;
-  if (!product_id || quantity < 1) {
+  // Quantity must be a whole number >= 1. (Without this, "abc" or 2.5 slipped past the
+  // old `quantity < 1` check and every later min/max comparison.)
+  const quantity = Number(rawQuantity);
+  if (!product_id || !Number.isInteger(quantity) || quantity < 1) {
     return res.status(400).json({ success: false, error: "invalid_request" });
   }
 
@@ -108,16 +111,19 @@ export default async function handler(req, res) {
   // Manual products: whatever the admin set as activation_field
   // ('email' or 'username') is required here. DigiTrust products use
   // the older, separate requires_email flag.
-  if (localProduct.provider === "manual") {
-    // Enforce min/max order quantity for manual products
-    const minQty = localProduct.min_order_qty ?? 1;
-    const maxQty = localProduct.max_order_qty ?? null;
+  // Min / max order quantity: enforced for EVERY product that has limits set,
+  // not only manual ones. This is the real gate; the product page only mirrors it.
+  {
+    const minQty = Number(localProduct.min_order_qty) > 1 ? Number(localProduct.min_order_qty) : 1;
+    const maxQty = Number(localProduct.max_order_qty) > 0 ? Number(localProduct.max_order_qty) : null;
     if (quantity < minQty) {
       return res.status(400).json({ success: false, error: "qty_below_minimum", min_qty: minQty });
     }
     if (maxQty !== null && quantity > maxQty) {
       return res.status(400).json({ success: false, error: "qty_exceeds_maximum", max_qty: maxQty });
     }
+  }
+  if (localProduct.provider === "manual") {
     if (localProduct.activation_field && !String(activation_info || "").trim()) {
       return res.status(400).json({ success: false, error: "activation_info_required" });
     }

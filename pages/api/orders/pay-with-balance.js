@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   // Reject and purge if unpaid order is older than 30 minutes
   const { data: existingOrder } = await supabaseAdmin
     .from("orders")
-    .select("id, status, created_at")
+    .select("id, status, created_at, product_id, quantity")
     .eq("id", order_id)
     .single();
 
@@ -54,6 +54,21 @@ export default async function handler(req, res) {
         message: "This order has expired after 30 minutes. Please place a new order.",
       });
     }
+  }
+
+  // Last line of defence: the order's quantity must still be inside the product's
+  // min/max (create.js already checks this; limits may have changed since).
+  if (existingOrder?.status === "pending_payment" && existingOrder.product_id != null) {
+    const { data: lim } = await supabaseAdmin
+      .from("products")
+      .select("min_order_qty, max_order_qty")
+      .eq("id", existingOrder.product_id)
+      .maybeSingle();
+    const q = Number(existingOrder.quantity) || 1;
+    const lo = Number(lim?.min_order_qty) > 1 ? Number(lim.min_order_qty) : 1;
+    const hi = Number(lim?.max_order_qty) > 0 ? Number(lim.max_order_qty) : null;
+    if (q < lo) return res.status(400).json({ success: false, error: "qty_below_minimum", min_qty: lo });
+    if (hi !== null && q > hi) return res.status(400).json({ success: false, error: "qty_exceeds_maximum", max_qty: hi });
   }
 
   // Atomically claim the order: only succeeds if it's still
