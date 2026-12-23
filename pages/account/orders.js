@@ -70,7 +70,7 @@ export default function Orders() {
 
     const { data } = await supabase
       .from("orders")
-      .select("*, products(title, provider, delivery, image_url)")
+      .select("id, order_number, user_id, product_id, quantity, total, status, items, payment_network, tx_hash, created_at, activation_info, products(title, delivery, image_url)")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -114,7 +114,7 @@ export default function Orders() {
   useEffect(() => {
     if (!orders) return;
     const waitingBuff = orders.filter(
-      (o) => o.status === "fulfilling" && ["tunvn", "ppure", "satu"].includes(o.supplier)
+      (o) => o.status === "fulfilling"
     );
     const waitingChain = orders.filter(
       (o) => o.status === "awaiting_confirmations" && o.tx_hash
@@ -524,7 +524,7 @@ export default function Orders() {
                     </div>
                   )}
 
-                  {isFulfilling && o.supplier === "tunvn" && (
+                  {isFulfilling && (
                     <div className="mt-4 flex items-center gap-2 rounded-xl border border-brand/30 bg-brand-soft px-3.5 py-2.5 text-xs font-medium text-brand animate-pulse">
                       <span>⚡</span>
                       <span>{t("Crediting tokens to your invite code … this usually takes 10 to 15 minutes.")}</span>
