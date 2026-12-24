@@ -1,3 +1,4 @@
+import { extractInviteCode, isValidInviteCode } from "../../lib/inviteCode";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -498,6 +499,10 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     }
     if (product.requiresEmail && !email) {
       setError(describeError(t, "email_required"));
+      return;
+    }
+    if (product.topup && !isValidInviteCode(extractInviteCode(activationInfo))) {
+      setError(describeError(t, "invalid_invite_code"));
       return;
     }
     if (product.provider === "manual") {
@@ -1406,6 +1411,8 @@ function describeError(t, code, available, minOrder, maxQty, minQty) {
       return t("Minimum order quantity is {n}.", { n: minQty || 1 });
     case "qty_exceeds_maximum":
       return t("Maximum order quantity is {n}.", { n: maxQty });
+    case "invalid_invite_code":
+      return t("Please enter a valid 6-character invite code (letters and numbers only).");
     case "activation_info_required":
       return t("Please enter the required account or invite information.");
     case "not_enough_stock":

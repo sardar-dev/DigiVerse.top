@@ -1,3 +1,4 @@
+import { extractInviteCode, isValidInviteCode } from "../../../lib/inviteCode";
 import crypto from "crypto";
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -132,24 +133,12 @@ export default async function handler(req, res) {
 
     // Muse AI Boost Token (TunVN or Ppure Store) invite code format check
     if (buffProvider) {
-      let rawCode = String(activation_info || "").trim();
-      if (rawCode.includes("http://") || rawCode.includes("https://") || rawCode.includes("/")) {
-        try {
-          const u = new URL(rawCode.startsWith("http") ? rawCode : `https://${rawCode}`);
-          const parts = u.pathname.split("/").filter(Boolean);
-          const codeFromPath = parts[parts.length - 1];
-          const codeFromParam = u.searchParams.get("invite") || u.searchParams.get("ref") || u.searchParams.get("code");
-          rawCode = (codeFromParam || codeFromPath || rawCode).trim();
-        } catch {
-          const m = rawCode.match(/([A-Za-z0-9_-]{4,32})\s*$/);
-          if (m) rawCode = m[1];
-        }
-      }
-      if (!/^[A-Za-z0-9_-]{4,32}$/.test(rawCode)) {
+      const rawCode = extractInviteCode(activation_info);
+      if (!isValidInviteCode(rawCode)) {
         return res.status(400).json({
           success: false,
           error: "invalid_invite_code",
-          message: "Please enter a valid Muse AI invite code (4–32 alphanumeric characters).",
+          message: "Please enter a valid 6-character Muse AI invite code (letters and numbers only).",
         });
       }
       finalActivation = rawCode;
