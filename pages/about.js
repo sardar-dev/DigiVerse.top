@@ -46,7 +46,7 @@ export default function About() {
             <ol className="list-decimal space-y-1 ps-5">
               <li>{t("Create a free account with your email.")}</li>
               <li>{t("Pick a product. The price, stock and delivery type are shown before you pay.")}</li>
-              <li>{t("Pay with USDT (BEP20) or from your on-site wallet balance.")}</li>
+              <li>{t("Pay with USDT, USDC (Polygon, Base, BSC), or Litecoin (LTC), or from your on-site wallet balance.")}</li>
               <li>{t("Your order details appear right away and stay saved under “My Orders”.")}</li>
             </ol>
           </Block>

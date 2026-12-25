@@ -13,7 +13,7 @@ export default function Terms() {
       <SEO
         title={t("Terms of Service")}
         description={t(
-          "Terms of Service for {site}: digital products, USDT (BEP20) payments, delivery times, refunds and replacements, and the rules for using your account.",
+          "Terms of Service for {site}: digital products, USDT, USDC and Litecoin payments, delivery times, refunds and replacements, and the rules for using your account.",
           { site: SITE_NAME }
         )}
         path="/terms"
@@ -43,7 +43,7 @@ export default function Terms() {
 
             <Section title={t("2. Payments")}>
               {t(
-                "Payments are accepted in USDT on the BEP20 (BNB Smart Chain) network, or from your wallet balance on this Site. Cryptocurrency transactions are irreversible — sending funds to the wrong network or address may result in permanent loss, and we cannot recover funds sent incorrectly. Double check the network and address shown at checkout before sending."
+                "Payments are accepted in USDT, USDC (Polygon, Base, BSC), or Litecoin (LTC), or from your wallet balance on this Site. Cryptocurrency transactions are irreversible — sending funds to the wrong network or address may result in permanent loss, and we cannot recover funds sent incorrectly. Double check the coin, network and address shown at checkout before sending."
               )}
             </Section>
 

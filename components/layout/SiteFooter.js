@@ -1,3 +1,4 @@
+import { SUPPORT_TELEGRAM } from "../../lib/supportContact";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FeedbackModal from "../FeedbackModal";
@@ -122,13 +123,13 @@ export default function SiteFooter() {
               <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Support")}</p>
               <ul className="space-y-2.5 text-xs sm:text-sm">
                 <li>
-                  <Link href="/account/support" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <a href={SUPPORT_TELEGRAM} target="_blank" rel="noopener noreferrer" className="text-muted transition-colors hover:text-brand">
                     {t("Customer Support Desk")}
-                  </Link>
+                  </a>
                 </li>
                 <li>
                   <a
-                    href={telegramLink}
+                    href={SUPPORT_TELEGRAM}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted transition-colors hover:text-brand"

@@ -1,3 +1,4 @@
+import { SUPPORT_TELEGRAM } from "../../lib/supportContact";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -5,6 +6,22 @@ import { SITE_NAME } from "../../lib/siteConfig";
 import { supabase } from "../../lib/supabaseClient";
 import { useT } from "../../lib/i18n";
 import LanguageSwitcher from "../LanguageSwitcher";
+
+// Next <Link> for internal pages; plain new-tab <a> for external ones (Telegram support).
+function NavAnchor({ external, href, prefetch, children, ...rest }) {
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" {...rest}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} prefetch={prefetch} {...rest}>
+      {children}
+    </Link>
+  );
+}
 
 // SVG Icons for clean, lightweight visuals
 function StoreIcon({ className = "h-4 w-4" }) {
@@ -169,7 +186,7 @@ export default function SiteHeader({
       ]
     : [
         { href: "/", label: t("Store"), icon: <StoreIcon /> },
-        { href: "/account/support", label: t("Support"), icon: <SupportIcon />, live: true },
+        { href: SUPPORT_TELEGRAM, label: t("Support"), icon: <SupportIcon />, live: true, external: true },
       ];
 
   const mobileLinks = session
@@ -184,7 +201,7 @@ export default function SiteHeader({
       ]
     : [
         { href: "/", label: t("Store"), icon: <StoreIcon /> },
-        { href: "/account/support", label: t("Support"), icon: <SupportIcon />, live: true },
+        { href: SUPPORT_TELEGRAM, label: t("Support"), icon: <SupportIcon />, live: true, external: true },
       ];
 
   const isActive = (href) => router.pathname === href;
@@ -280,8 +297,9 @@ export default function SiteHeader({
           {navLinks.map((l) => {
             const active = isActive(l.href);
             return (
-              <Link
+              <NavAnchor
                 key={l.href}
+                external={l.external}
                 href={l.href}
                 prefetch={l.href === "/" ? undefined : false}
                 aria-current={active ? "page" : undefined}
@@ -309,7 +327,7 @@ export default function SiteHeader({
                 {l.live && !active && (
                   <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" title="24/7 Live" />
                 )}
-              </Link>
+              </NavAnchor>
             );
           })}
         </nav>
@@ -723,7 +741,8 @@ export default function SiteHeader({
               const active = isActive(l.href);
               return (
                 <li key={l.href}>
-                  <Link
+                  <NavAnchor
+                    external={l.external}
                     href={l.href}
                     onClick={() => setOpen(false)}
                     className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
@@ -751,7 +770,7 @@ export default function SiteHeader({
                         />
                       </svg>
                     )}
-                  </Link>
+                  </NavAnchor>
                 </li>
               );
             })}
