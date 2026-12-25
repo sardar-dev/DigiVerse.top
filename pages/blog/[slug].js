@@ -124,6 +124,14 @@ export default function Post({ post, related = [] }) {
             </p>
           </header>
 
+          {/muse/i.test(post.ctaQuery || "") && (
+            <aside className="rounded-xl border border-brand/20 bg-brand-soft p-4 text-sm text-ink">
+              Related: <Link href="/product/buy-muse-ai-tokens" className="font-semibold text-brand hover:underline">Buy Muse AI tokens with USDT</Link>
+              {" · "}
+              <Link href="/guide/buy-muse-ai-tokens" className="font-semibold text-brand hover:underline">How to buy Muse tokens (price table and steps)</Link>
+            </aside>
+          )}
+
           {post.image && (
             <img
               src={post.image}

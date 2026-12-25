@@ -22,6 +22,9 @@ import { supabase } from "../../lib/supabaseClient";
 import * as fpixel from "../../lib/fpixel";
 import { merchantOfferExtras } from "../../lib/merchantOffer";
 import { collapseVariants, variantsFor, sameVariantGroup } from "../../lib/productVariants";
+import { buildProductContent, h1For } from "../../lib/productSeoContent";
+import { getDeliveredCount } from "../../lib/productStats";
+import ProductInfoSections from "../../components/product/ProductInfoSections";
 
 const RESERVED_PATHS = new Set([
   "api",
@@ -108,6 +111,18 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
     .filter((p) => (product.category ? p.category === product.category : true))
     .slice(0, 4);
 
+  // Internal links to products outside this category (SEO + discovery).
+  const more = collapseVariants(products)
+    .filter((p) => String(p.id) !== String(product.id) && !sameVariantGroup(p, product))
+    .filter((p) => Number(p.id) !== -99 && p.category !== "Demo / Testing 🧪")
+    .filter((p) => !product.category || p.category !== product.category)
+    .slice(0, 6)
+    .map((p) => ({ slug: slugifyProduct(p), title: String(p.title || "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").trim() }));
+
+  const soldCount = await getDeliveredCount(
+    (variants?.options || [{ id: product.id }]).map((o) => o.id)
+  );
+
   const refSettings = await getReferralSettings().catch(() => null);
   const referralEnabled = refSettings?.referral_enabled !== false;
 
@@ -158,11 +173,13 @@ export async function getServerSideProps({ params, req, res, locale = "en" }) {
       canonicalSlug,
       variants,
       referralEnabled,
+      soldCount,
+      more,
     },
   };
 }
 
-export default function ProductLandingPage({ product, canonicalSlug: ownSlug, variants = null, related, referralEnabled }) {
+export default function ProductLandingPage({ product, canonicalSlug: ownSlug, variants = null, related, referralEnabled, soldCount = null, more = [] }) {
   // All duration options of one product share a single canonical URL (the
   // default option), so search engines see one page, not one per duration.
   const canonicalSlug = variants?.primarySlug || ownSlug;
@@ -297,9 +314,11 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     .replace(/\s+/g, " ")
     .trim();
 
+  const content = buildProductContent(product, { variants, soldCount });
+
   const pageTitle =
-    cleanTitle.length <= 34
-      ? `${cleanTitle} – Buy with Crypto | DigiVerse`
+    cleanTitle.length <= 30
+      ? `Buy ${cleanTitle.replace(/^buy\s+/i, "")} with USDT – $${product.price.toFixed(2)} | DigiVerse`
       : `${cleanTitle} | DigiVerse`;
 
   const rawBodyText = String(product.shortDescription || product.description || "")
@@ -309,7 +328,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
     .trim();
 
   const pricePart = `Buy ${cleanTitle} for $${product.price.toFixed(2)} at DigiVerse.`;
-  const stockPart = product.inStock ? ` ${cleanDeliveryLabel}.` : "";
+  const stockPart = product.inStock ? ` ${cleanDeliveryLabel}.` : " Currently sold out, check back soon.";
   const payPart = " Pay with USDT, USDC & LTC.";
   const baseDesc = `${pricePart}${stockPart}${payPart}`;
   const remainingChars = 156 - baseDesc.length - 1;
@@ -403,6 +422,10 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
       },
     },
   ];
+
+  for (const [q, a] of content.faqs.filter((_, i) => i !== 2)) {
+    faqList.push({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } });
+  }
 
   if (referralEnabled) {
     faqList.push({
@@ -657,7 +680,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-ink leading-tight">
-                  {product.title}
+                  {h1For(product)}
                 </h1>
 
                 {/* Visual Image / Letter Badge & Key Trust Highlights */}
@@ -839,7 +862,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                         disabled
                         className="w-full rounded-xl bg-bg border border-border py-3.5 px-4 font-bold text-sm text-muted cursor-not-allowed opacity-60"
                       >
-                        {t("Out of Stock")}
+                        {t("Sold Out")}
                       </button>
                     </div>
                   ) : (
@@ -1291,6 +1314,10 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                   )}
                 </div>
               </div>
+            </div>
+
+            <div className="mt-14">
+              <ProductInfoSections content={content} guideHref={`/guide/${canonicalSlug}`} more={more} t={t} />
             </div>
 
             {/* Product FAQ Section (Placed directly after details & quantity / checkout section) */}
