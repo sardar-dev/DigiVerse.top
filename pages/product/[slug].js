@@ -345,7 +345,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
   const productSchema = {
     "@type": "Product",
     name: cleanTitle,
-    image: product.imageUrl || `${SITE_URL}/og-preview.jpg`,
+    image: [product.imageUrl || `${SITE_URL}/og-preview.jpg`],
     description: schemaDescription,
     sku: `DV-${product.id}`,
     brand: {
@@ -691,7 +691,11 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                     <div className="group/img relative flex-shrink-0">
                       <img
                         src={product.imageUrl}
-                        alt={product.title}
+                        alt={`${cleanTitle} – buy with USDT`}
+                        width={96}
+                        height={96}
+                        fetchPriority="high"
+                        decoding="async"
                         className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl border border-border/80 object-cover bg-bg p-1.5 shadow-2xs transition-transform duration-300 group-hover/img:scale-105"
                       />
                     </div>
