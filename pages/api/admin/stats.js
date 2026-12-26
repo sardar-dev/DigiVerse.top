@@ -284,13 +284,16 @@ export default async function handler(req, res) {
   const since24h = new Date(Date.now() - 86400000).toISOString();
   const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
+  const day24h = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const day7 = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+  const day30 = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
   const count = (table, apply) => {
     let q = supabaseAdmin.from(table).select("*", { count: "exact", head: true });
     if (apply) q = apply(q);
     return q;
   };
 
-  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, rpc, monthly, topRecent] =
+  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, marketDailyRes, rpc, monthly, topRecent] =
     await Promise.all([
       count("profiles"),
       count("profiles", (q) => q.gte("created_at", since7)),
@@ -304,14 +307,57 @@ export default async function handler(req, res) {
       // Supplier-side movers: biggest stock drops first (migration 020).
       supabaseAdmin
         .from("product_sources")
-        .select("supplier, supplier_title, product_id, cost, stock, stock_drops, stock_ups, drops_since, products(title, selected, sell_price)")
+        .select("id, supplier, supplier_title, product_id, cost, stock, stock_drops, stock_ups, drops_since, products(title, selected, sell_price)")
         .gt("stock_drops", 0)
         .order("stock_drops", { ascending: false })
         .limit(15),
+      // Daily supplier stock history (migration 060 — optional).
+      supabaseAdmin
+        .from("product_source_stock_daily")
+        .select("source_id, day, drops, ups, product_sources(supplier, supplier_title, product_id, cost, stock, products(title, selected))")
+        .gte("day", day30)
+        .gt("drops", 0)
+        .limit(1000),
       supabaseAdmin.rpc("admin_order_stats"),
       getMonthly(12).catch(() => []),
       getTopRecent(since24h, since7, since30, 10).catch(() => ({ "24h": [], "7d": [], "30d": [] })),
     ]);
+
+  // Build period-filtered "Selling fast at your suppliers" lists (24h, 7d, 30d).
+  const marketDailyReady = !marketDailyRes.error;
+  const marketByPeriod = { "24h": [], "7d": [], "30d": [] };
+  if (marketDailyReady) {
+    const maps = { "24h": new Map(), "7d": new Map(), "30d": new Map() };
+    const addMove = (map, row) => {
+      const ps = row.product_sources;
+      if (!ps) return;
+      const cur = map.get(row.source_id) || {
+        title: ps.supplier_title || ps.products?.title || `#${ps.product_id}`,
+        supplier: ps.supplier,
+        cost: Number(ps.cost),
+        stock: ps.stock,
+        drops: 0,
+        ups: 0,
+        onStore: !!ps.products?.selected,
+        inCatalog: !!ps.products,
+      };
+      cur.drops += Number(row.drops) || 0;
+      cur.ups += Number(row.ups) || 0;
+      map.set(row.source_id, cur);
+    };
+    for (const r of marketDailyRes.data || []) {
+      addMove(maps["30d"], r);
+      if (r.day >= day7) addMove(maps["7d"], r);
+      if (r.day >= day24h) addMove(maps["24h"], r);
+    }
+    const sortTop = (map) =>
+      Array.from(map.values())
+        .sort((a, b) => b.drops - a.drops)
+        .slice(0, 15);
+    marketByPeriod["24h"] = sortTop(maps["24h"]);
+    marketByPeriod["7d"] = sortTop(maps["7d"]);
+    marketByPeriod["30d"] = sortTop(maps["30d"]);
+  }
 
   const st = !rpc.error && rpc.data ? rpc.data : await statsFromRows(since7, since30);
   const delivered = Number(st.delivered) || 0;
@@ -368,6 +414,25 @@ export default async function handler(req, res) {
         })),
       },
       // null = migration 020 not run yet.
+      marketDailyReady,
+      marketByPeriod: market.error
+        ? null
+        : {
+            "24h": marketByPeriod["24h"],
+            "7d": marketByPeriod["7d"],
+            "30d": marketByPeriod["30d"],
+            all: (market.data || []).map((m) => ({
+              title: m.supplier_title || m.products?.title || `#${m.product_id}`,
+              supplier: m.supplier,
+              cost: Number(m.cost),
+              stock: m.stock,
+              drops: m.stock_drops,
+              ups: m.stock_ups,
+              since: m.drops_since,
+              onStore: !!m.products?.selected,
+              inCatalog: !!m.products,
+            })),
+          },
       market: market.error
         ? null
         : (market.data || []).map((m) => ({

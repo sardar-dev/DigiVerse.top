@@ -80,6 +80,7 @@ export default function StatsTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [bestRange, setBestRange] = useState("7d");
+  const [marketRange, setMarketRange] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -492,56 +493,100 @@ export default function StatsTab() {
           );
         })()}
 
-        <h3 className="mb-1 mt-8 text-sm font-semibold text-ink">Selling fast at your suppliers</h3>
-        <p className="mb-3 text-xs text-muted">
-          Counted from supplier stock dropping between syncs, so it includes buyers on other stores too.
-          Products not on your store yet are flagged: add those.
-        </p>
+        <div className="mb-3 mt-8 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Selling fast at your suppliers</h3>
+            <p className="mt-0.5 text-xs text-muted">
+              Counted from supplier stock dropping between syncs, so it includes buyers on other stores too.
+              Products not on your store yet are flagged: add those.
+            </p>
+          </div>
+          {products.market !== null && (
+            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-bg p-0.5" role="tablist" aria-label="Supplier trends time range">
+              {[
+                { id: "24h", label: "24h" },
+                { id: "7d", label: "7 days" },
+                { id: "30d", label: "1 month" },
+                { id: "all", label: "All time" },
+              ].map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={marketRange === r.id}
+                  onClick={() => setMarketRange(r.id)}
+                  className={`min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-[28px] ${
+                    marketRange === r.id
+                      ? "bg-brand text-white shadow-xs"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {products.market === null ? (
           <p className="text-sm text-warning">Run supabase/migration_020_market_trends.sql to start tracking.</p>
-        ) : (
-          <DataTable minWidth="min-w-[720px]">
-            <thead className="border-b border-border text-left text-xs text-muted">
-              <tr>
-                <th className="px-4 py-2.5">Supplier product</th>
-                <th className="px-4 py-2.5">Supplier</th>
-                <th className="px-4 py-2.5 text-right">Units sold</th>
-                <th className="px-4 py-2.5 text-right">Restocked</th>
-                <th className="px-4 py-2.5 text-right">Stock now</th>
-                <th className="px-4 py-2.5 text-right">Cost</th>
-                <th className="px-4 py-2.5">On your store?</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {products.market.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-3 text-muted">
-                    No stock movement recorded yet. It fills in as syncs run and supplier stock changes.
-                  </td>
-                </tr>
+        ) : (() => {
+          const marketRows = products.marketByPeriod?.[marketRange] ?? (marketRange === "all" ? products.market : []);
+          const needsDailySql = marketRange !== "all" && products.marketDailyReady === false;
+          return (
+            <>
+              {needsDailySql && (
+                <p className="mb-2 text-xs text-warning">
+                  Run <code className="font-mono">supabase/migration_060_market_trends_daily.sql</code> to start recording daily 24h / 7d / 1m supplier trends.
+                </p>
               )}
-              {products.market.map((m, i) => (
-                <tr key={i}>
-                  <td className="px-4 py-2.5 text-ink">{m.title}</td>
-                  <td className="px-4 py-2.5 capitalize text-muted">{m.supplier}</td>
-                  <td className="px-4 py-2.5 text-right font-mono font-medium">{m.drops}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-muted">{m.ups}</td>
-                  <td className="px-4 py-2.5 text-right font-mono">{m.stock}</td>
-                  <td className="px-4 py-2.5 text-right font-mono">{money(m.cost)}</td>
-                  <td className="px-4 py-2.5">
-                    {m.onStore ? (
-                      <span className="text-success">Yes</span>
-                    ) : (
-                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">
-                        Not listed, add it
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        )}
+              <DataTable minWidth="min-w-[720px]">
+                <thead className="border-b border-border text-left text-xs text-muted">
+                  <tr>
+                    <th className="px-4 py-2.5">Supplier product</th>
+                    <th className="px-4 py-2.5">Supplier</th>
+                    <th className="px-4 py-2.5 text-right">Units sold</th>
+                    <th className="px-4 py-2.5 text-right">Restocked</th>
+                    <th className="px-4 py-2.5 text-right">Stock now</th>
+                    <th className="px-4 py-2.5 text-right">Cost</th>
+                    <th className="px-4 py-2.5">On your store?</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {marketRows.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-4 text-center text-sm text-muted">
+                        {needsDailySql
+                          ? "Daily tracking is not enabled yet. Run migration 060 and wait for the next sync."
+                          : marketRange === "all"
+                          ? "No stock movement recorded yet. It fills in as syncs run and supplier stock changes."
+                          : "No supplier stock drops recorded in this period yet."}
+                      </td>
+                    </tr>
+                  )}
+                  {marketRows.map((m, i) => (
+                    <tr key={`${m.supplier}-${m.title}-${i}`} className="transition-colors hover:bg-bg/50">
+                      <td className="px-4 py-2.5 text-ink">{m.title}</td>
+                      <td className="px-4 py-2.5 capitalize text-muted">{m.supplier}</td>
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold" dir="ltr">{m.drops}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-muted" dir="ltr">{m.ups}</td>
+                      <td className="px-4 py-2.5 text-right font-mono" dir="ltr">{m.stock}</td>
+                      <td className="px-4 py-2.5 text-right font-mono" dir="ltr">{money(m.cost)}</td>
+                      <td className="px-4 py-2.5">
+                        {m.onStore ? (
+                          <span className="text-success">Yes</span>
+                        ) : (
+                          <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">
+                            Not listed, add it
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </>
+          );
+        })()}
       </section>
 
       <section>
