@@ -8,6 +8,72 @@ import UserLookup from "./UserLookup";
 import { ErrorState, LoadingState } from "../ui/States";
 
 const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+const pct = (part, total) => (total > 0 ? `${((part / total) * 100).toFixed(1)}%` : null);
+
+function MetricCard({ label, value, sub, badge, accent = "neutral", icon }) {
+  const styles =
+    accent === "success"
+      ? {
+          card: "border-success/25 bg-gradient-to-b from-success-soft/40 to-surface hover:border-success/45",
+          iconBox: "bg-success-soft text-success",
+          value: "text-ink",
+          badge: "bg-success-soft text-success",
+        }
+      : accent === "brand"
+      ? {
+          card: "border-brand/20 bg-gradient-to-b from-brand-soft/45 to-surface hover:border-brand/40",
+          iconBox: "bg-brand-soft text-brand",
+          value: "text-ink",
+          badge: "bg-brand-soft text-brand-dark",
+        }
+      : {
+          card: "border-border bg-surface hover:border-brand-light/70",
+          iconBox: "bg-bg text-muted",
+          value: "text-ink",
+          badge: "bg-bg text-muted",
+        };
+
+  return (
+    <div
+      className={`group flex min-w-0 flex-col justify-between rounded-xl border p-3.5 shadow-card transition-colors sm:p-4 ${styles.card}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {icon && (
+            <span
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${styles.iconBox}`}
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+          )}
+          <span className="truncate text-xs font-semibold text-muted">{label}</span>
+        </div>
+        {badge && (
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${styles.badge}`}
+            dir="ltr"
+          >
+            {badge}
+          </span>
+        )}
+      </div>
+
+      <div
+        className={`mt-2.5 font-mono text-xl font-bold tracking-tight sm:text-2xl ${styles.value}`}
+        dir="ltr"
+      >
+        {value}
+      </div>
+
+      {sub && (
+        <div className="mt-1 truncate text-[11px] font-medium text-muted" dir="ltr">
+          {sub}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // Loads only when this tab is opened (and on Refresh) — never polls.
 export default function StatsTab() {
@@ -88,19 +154,114 @@ export default function StatsTab() {
         </div>
       </div>
 
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-ink">Orders &amp; profit</h3>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Total orders" value={orders.total} />
-          <StatCard label="Delivered" value={orders.delivered} />
-          <StatCard label="Orders (7 days)" value={orders.last7} />
-          <StatCard label="Orders (30 days)" value={orders.last30} />
-          <StatCard label="Profit (all time)" value={money(revenue.profit)} hint={`${money(revenue.total)} sales`} />
-          <StatCard label="Profit (7 days)" value={money(revenue.profit7)} hint={`${money(revenue.last7)} sales`} />
-          <StatCard label="Profit (30 days)" value={money(revenue.profit30)} hint={`${money(revenue.last30)} sales`} />
-          <StatCard label="Avg order value" value={money(orders.avgOrderValue)} />
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink">Orders &amp; profit</h3>
+          <div className="flex items-center gap-2 text-[11px] font-medium text-muted">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-brand" /> Orders
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-success" /> Profit &amp; margin
+            </span>
+          </div>
         </div>
-      </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <MetricCard
+            label="Total orders"
+            value={orders.total}
+            sub="All time placed"
+            accent="brand"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Delivered"
+            value={orders.delivered}
+            badge={pct(orders.delivered, orders.total)}
+            sub={`of ${orders.total} total orders`}
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Orders (7 days)"
+            value={orders.last7}
+            sub="Last 7 days"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Orders (30 days)"
+            value={orders.last30}
+            sub="Last 30 days"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            }
+          />
+
+          <MetricCard
+            label="Profit (all time)"
+            value={money(revenue.profit)}
+            badge={pct(revenue.profit, revenue.total)}
+            sub={`${money(revenue.total)} sales`}
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Profit (7 days)"
+            value={money(revenue.profit7)}
+            badge={pct(revenue.profit7, revenue.last7)}
+            sub={`${money(revenue.last7)} sales`}
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Profit (30 days)"
+            value={money(revenue.profit30)}
+            badge={pct(revenue.profit30, revenue.last30)}
+            sub={`${money(revenue.last30)} sales`}
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Avg order value"
+            value={money(orders.avgOrderValue)}
+            sub="Per delivered order"
+            accent="brand"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+              </svg>
+            }
+          />
+        </div>
+      </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <div>
