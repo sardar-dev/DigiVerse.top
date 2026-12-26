@@ -1,99 +1,220 @@
 import StatCard from "./StatCard";
+import { FormInput } from "../ui/FormInput";
+import { PrimaryButton } from "../ui/Button";
+import SectionHeading from "../ui/SectionHeading";
+import BalanceMessage from "./BalanceMessage";
 
-const SUPPLIER_NAMES = { digitrust: "DigiTrust", xpro: "XPro", emstore: "EM Store", shotix: "Shotix", tunvn: "TunVN", ppure: "Ppure Store", satu: "Satu Digital" };
+const SUPPLIER_NAMES = {
+  digitrust: "DigiTrust",
+  xpro: "XPro",
+  emstore: "EM Store",
+  shotix: "Shotix",
+  tunvn: "TunVN",
+  ppure: "Ppure Store",
+  satu: "Satu Digital",
+};
 function supplierName(id) {
-  return SUPPLIER_NAMES[id] || (id.startsWith("c_") ? id.slice(2).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()) : id);
+  return (
+    SUPPLIER_NAMES[id] ||
+    (id.startsWith("c_")
+      ? id.slice(2).replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+      : id)
+  );
 }
 
-const SUPPLIER_THEMES = {
-  digitrust: { icon: "🏛", card: "border-blue-200 bg-gradient-to-br from-blue-50/70 to-white", circle: "from-blue-500 to-blue-600", text: "text-blue-600", tag: "bg-blue-100 text-blue-700" },
-  xpro:      { icon: "★", card: "border-purple-200 bg-gradient-to-br from-purple-50/70 to-white", circle: "from-purple-500 to-indigo-600", text: "text-purple-600", tag: "bg-purple-100 text-purple-700" },
-  emstore:   { icon: "🛒", card: "border-emerald-300 bg-gradient-to-br from-emerald-50/70 to-white", circle: "from-emerald-500 to-teal-600", text: "text-emerald-700", tag: "bg-emerald-100 text-emerald-700" },
-  shotix:    { icon: "⚡", card: "border-amber-200 bg-gradient-to-br from-amber-50/70 to-white", circle: "from-amber-500 to-orange-500", text: "text-amber-600", tag: "bg-amber-100 text-amber-700" },
-  tunvn:     { icon: "🛡", card: "border-teal-200 bg-gradient-to-br from-teal-50/70 to-white", circle: "from-teal-500 to-cyan-600", text: "text-teal-600", tag: "bg-teal-100 text-teal-700" },
-  ppure:     { icon: "💎", card: "border-rose-200 bg-gradient-to-br from-rose-50/70 to-white", circle: "from-rose-500 to-pink-600", text: "text-rose-600", tag: "bg-rose-100 text-rose-700" },
-  satu:      { icon: "🌊", card: "border-orange-200 bg-gradient-to-br from-orange-50/70 to-white", circle: "from-orange-500 to-red-600", text: "text-orange-700", tag: "bg-orange-100 text-orange-700" },
+const SUPPLIER_ICONS = {
+  digitrust: { icon: "🏛", tint: "bg-blue-500/10 text-blue-600" },
+  xpro: { icon: "★", tint: "bg-purple-500/10 text-purple-600" },
+  emstore: { icon: "🛒", tint: "bg-emerald-500/10 text-emerald-600" },
+  shotix: { icon: "⚡", tint: "bg-amber-500/10 text-amber-600" },
+  tunvn: { icon: "🛡", tint: "bg-teal-500/10 text-teal-600" },
+  ppure: { icon: "💎", tint: "bg-rose-500/10 text-rose-600" },
+  satu: { icon: "🌊", tint: "bg-orange-500/10 text-orange-600" },
 };
-const DEFAULT_THEME = { icon: "⚪", card: "border-slate-200 bg-white", circle: "from-slate-500 to-slate-600", text: "text-slate-800", tag: "bg-slate-100 text-slate-700" };
+const DEFAULT_ICON = { icon: "⚪", tint: "bg-brand-soft text-brand" };
 
-function SupplierBalanceCard({ dashboard, onRefresh, refreshing }) {
-  // Collect only suppliers that are configured (non-null in response)
-  const suppliers = [
-    dashboard.digitrust && { id: "digitrust", ...dashboard.digitrust },
-    dashboard.xpro      && { id: "xpro",      ...dashboard.xpro },
-    dashboard.emstore   && { id: "emstore",    ...dashboard.emstore },
-    dashboard.shotix    && { id: "shotix",     ...dashboard.shotix },
-    dashboard.tunvn     && { id: "tunvn",      ...dashboard.tunvn },
-    dashboard.ppure     && { id: "ppure",      ...dashboard.ppure },
-    dashboard.satu      && { id: "satu",       ...dashboard.satu },
-  ].filter(Boolean);
+function SyncAndBalancesPanel({
+  dashboard,
+  syncing,
+  syncMessage,
+  runManualSync,
+  onRefresh,
+  refreshing,
+}) {
+  const suppliers = dashboard
+    ? [
+        dashboard.digitrust && { id: "digitrust", ...dashboard.digitrust },
+        dashboard.xpro && { id: "xpro", ...dashboard.xpro },
+        dashboard.emstore && { id: "emstore", ...dashboard.emstore },
+        dashboard.shotix && { id: "shotix", ...dashboard.shotix },
+        dashboard.tunvn && { id: "tunvn", ...dashboard.tunvn },
+        dashboard.ppure && { id: "ppure", ...dashboard.ppure },
+        dashboard.satu && { id: "satu", ...dashboard.satu },
+      ].filter(Boolean)
+    : [];
 
-  if (suppliers.length === 0) return null;
+  const totalBalance = suppliers.reduce(
+    (sum, s) =>
+      !s.error && s.balance !== null && s.balance !== undefined
+        ? sum + Number(s.balance)
+        : sum,
+    0
+  );
+  const lowCount = suppliers.filter((s) => !s.error && s.low).length;
+  const errCount = suppliers.filter((s) => Boolean(s.error)).length;
 
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <div className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-bold text-white shadow-sm">
-          <span>⚖</span>
-          <span>Supplier <span className="text-cyan-400">Balances</span></span>
+    <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+      {/* Compact toolbar combining Sync + Supplier Balances header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-bg/60 px-3.5 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <h2 className="text-sm font-bold tracking-tight text-ink sm:text-base">
+            Supplier Balances &amp; Sync
+          </h2>
+          {suppliers.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink"
+                dir="ltr"
+                title="Combined balance across configured suppliers"
+              >
+                <span className="font-sans text-[10px] font-medium uppercase text-muted">
+                  Total
+                </span>
+                ${totalBalance.toFixed(2)}
+              </span>
+              {lowCount > 0 && (
+                <span className="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">
+                  {lowCount} low
+                </span>
+              )}
+              {errCount > 0 && (
+                <span className="inline-flex items-center rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger">
+                  {errCount} error
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <button
-          onClick={onRefresh}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
-          title="Refresh balances"
-        >
-          <span className={refreshing ? "animate-spin" : ""}>↻</span>
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {suppliers.map((s) => {
-          const t = SUPPLIER_THEMES[s.id] || DEFAULT_THEME;
-          const name = supplierName(s.id);
-          const hasBalance = s.balance !== null && s.balance !== undefined;
-          return (
-            <div
-              key={s.id}
-              className={`flex items-center gap-3.5 rounded-2xl border p-4 shadow-sm transition ${t.card}`}
+
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          {suppliers.length > 0 && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:border-brand-light hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[36px] sm:flex-none"
+              title="Refresh supplier balances"
             >
-              <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${t.circle} text-xl text-white shadow`}>
-                {t.icon}
-              </div>
-              <div className="min-w-0 flex-1 border-l border-slate-200/80 pl-3.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-800">{name}</p>
-                {s.error ? (
-                  <div className="mt-1">
-                    <span className="rounded-md bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">Error</span>
-                    <p className="mt-1 truncate text-[11px] font-medium text-blue-600" title={s.error}>ℹ {s.error}</p>
+              <span className={refreshing ? "animate-spin" : ""} aria-hidden="true">
+                ↻
+              </span>
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
+          <PrimaryButton
+            onClick={runManualSync}
+            disabled={syncing}
+            className="min-h-[44px] flex-1 whitespace-nowrap px-3.5 py-1.5 text-xs sm:min-h-[36px] sm:flex-none sm:text-sm"
+          >
+            {syncing ? "Syncing…" : "Sync products"}
+          </PrimaryButton>
+        </div>
+      </div>
+
+      {syncMessage && (
+        <div className="px-3.5 pt-3 sm:px-4">
+          <SyncResult result={syncMessage} />
+        </div>
+      )}
+
+      {suppliers.length > 0 && (
+        <div className="grid grid-cols-2 gap-2.5 p-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:p-4">
+          {suppliers.map((s) => {
+            const ic = SUPPLIER_ICONS[s.id] || DEFAULT_ICON;
+            const name = supplierName(s.id);
+            const hasBalance = s.balance !== null && s.balance !== undefined;
+            const cardTone = s.error
+              ? "border-danger/35 bg-danger-soft/35"
+              : s.low
+              ? "border-warning/35 bg-warning-soft/35 hover:border-warning/60"
+              : "border-border bg-surface hover:border-brand-light/70";
+
+            return (
+              <div
+                key={s.id}
+                className={`flex min-w-0 flex-col justify-between gap-2 rounded-xl border p-2.5 transition-colors sm:p-3 ${cardTone}`}
+              >
+                <div className="flex min-w-0 items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm ${ic.tint}`}
+                      aria-hidden="true"
+                    >
+                      {ic.icon}
+                    </span>
+                    <p
+                      className="truncate text-xs font-bold tracking-tight text-ink"
+                      title={name}
+                    >
+                      {name}
+                    </p>
                   </div>
+                  {s.error ? (
+                    <span className="shrink-0 rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+                      Err
+                    </span>
+                  ) : hasBalance ? (
+                    s.low ? (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warning"
+                        title="Low balance"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                        Low
+                      </span>
+                    ) : (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success"
+                        title="Healthy balance"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                        OK
+                      </span>
+                    )
+                  ) : null}
+                </div>
+
+                {s.error ? (
+                  <p
+                    className="truncate text-[11px] font-medium text-danger"
+                    title={s.error}
+                  >
+                    {s.error}
+                  </p>
                 ) : hasBalance ? (
-                  <>
-                    <div className="mt-0.5 flex items-center gap-1.5 font-mono">
-                      <span className={`text-xl font-bold ${t.text}`}>${Number(s.balance).toFixed(2)}</span>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${t.tag}`}>USDT</span>
-                    </div>
-                    <div className="mt-1">
-                      {s.low ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                          ▼ Low balance
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                          ▲ Healthy Balance
-                        </span>
-                      )}
-                    </div>
-                  </>
+                  <div
+                    className="flex items-baseline justify-between gap-1.5"
+                    dir="ltr"
+                  >
+                    <span className="font-mono text-base font-bold tracking-tight text-ink sm:text-[17px]">
+                      ${Number(s.balance).toFixed(2)}
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase text-muted">
+                      USDT
+                    </span>
+                  </div>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-400">—</p>
+                  <p className="font-mono text-sm text-muted" dir="ltr">
+                    —
+                  </p>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -101,34 +222,45 @@ function SyncResult({ result }) {
   if (!result) return null;
   if (!result.ok) {
     return (
-      <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950">
-        <span className="text-lg">❌</span>
-        <p className="text-sm font-medium text-red-700 dark:text-red-300">Sync failed: {result.error}</p>
+      <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5">
+        <span className="text-sm" aria-hidden="true">
+          ❌
+        </span>
+        <p className="text-xs font-medium text-danger sm:text-sm">
+          Sync failed: {result.error}
+        </p>
       </div>
     );
   }
   const supplierEntries = Object.entries(result.suppliers || {});
   return (
-    <div className="mt-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 dark:border-green-900 dark:bg-green-950">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-lg">✅</span>
-        <span className="text-sm font-semibold text-green-800 dark:text-green-200">
+    <div className="rounded-xl border border-success/25 bg-success-soft px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="text-sm" aria-hidden="true">
+          ✅
+        </span>
+        <span className="text-xs font-semibold text-success sm:text-sm">
           {result.synced} products synced
         </span>
-        <span className="text-xs text-green-600 dark:text-green-400">
+        <span className="text-xs text-success/80">
           {result.updated} updated
-          {result.newProducts > 0 && <> · <span className="font-medium">{result.newProducts} new</span></>}
+          {result.newProducts > 0 && (
+            <>
+              {" "}
+              · <span className="font-semibold">{result.newProducts} new</span>
+            </>
+          )}
         </span>
       </div>
       {supplierEntries.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {supplierEntries.map(([id, v]) => (
             <span
               key={id}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                 v.ok
-                  ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                  : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                  ? "bg-surface/80 text-success ring-1 ring-success/20"
+                  : "bg-danger-soft text-danger ring-1 ring-danger/20"
               }`}
             >
               {v.ok ? "✓" : "✗"} {supplierName(id)}: {v.ok ? v.count : v.error}
@@ -140,10 +272,6 @@ function SyncResult({ result }) {
     </div>
   );
 }
-import { FormInput } from "../ui/FormInput";
-import { PrimaryButton } from "../ui/Button";
-import SectionHeading from "../ui/SectionHeading";
-import BalanceMessage from "./BalanceMessage";
 
 export default function DashboardTab({
   dashboard,
@@ -163,74 +291,83 @@ export default function DashboardTab({
   refreshingBalances,
 }) {
   return (
-    <div className="max-w-3xl space-y-10">
-      <div>
-        <SectionHeading title="Sync" />
-        <PrimaryButton onClick={runManualSync} disabled={syncing}>
-          {syncing ? "Syncing…" : "Sync products now"}
-        </PrimaryButton>
-        {syncMessage && <SyncResult result={syncMessage} />}
-      </div>
+    <div className="max-w-6xl space-y-6">
+      <SyncAndBalancesPanel
+        dashboard={dashboard}
+        syncing={syncing}
+        syncMessage={syncMessage}
+        runManualSync={runManualSync}
+        onRefresh={onRefreshBalances}
+        refreshing={refreshingBalances}
+      />
 
       {dashboard && (
-        <SupplierBalanceCard
-          dashboard={dashboard}
-          onRefresh={onRefreshBalances}
-          refreshing={refreshingBalances}
-        />
-      )}
-
-      {dashboard && (
-        <div>
+        <section>
           <SectionHeading title="Sales" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <StatCard label="Orders delivered" value={dashboard.sales.ordersDelivered} />
-            <StatCard label="Total sales" value={`$${dashboard.sales.totalSales.toFixed(2)}`} />
-            <StatCard label="Supplier cost" value={`$${dashboard.sales.totalCost.toFixed(2)}`} />
-            <StatCard label="Profit" value={`$${dashboard.sales.profit.toFixed(2)}`} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard
+              label="Orders delivered"
+              value={dashboard.sales.ordersDelivered}
+            />
+            <StatCard
+              label="Total sales"
+              value={`$${dashboard.sales.totalSales.toFixed(2)}`}
+            />
+            <StatCard
+              label="Supplier cost"
+              value={`$${dashboard.sales.totalCost.toFixed(2)}`}
+            />
+            <StatCard
+              label="Profit"
+              value={`$${dashboard.sales.profit.toFixed(2)}`}
+            />
           </div>
-          <p className="mt-3 text-xs text-muted">
-            Cost is the supplier price recorded when each order was placed, so it doesn't change
-            when prices change later. Orders from before this was tracked use the price at the time of the update.
+          <p className="mt-2 text-xs text-muted">
+            Cost is the supplier price recorded when each order was placed, so it
+            doesn&apos;t change when prices change later. Orders from before this
+            was tracked use the price at the time of the update.
           </p>
-        </div>
+        </section>
       )}
 
-      <div>
+      <section>
         <SectionHeading title="Manual wallet credit / debit" />
-        <div className="max-w-sm space-y-3 rounded-xl border border-border bg-surface p-5 shadow-card">
-          <FormInput
-            value={adjEmail}
-            onChange={(e) => setAdjEmail(e.target.value)}
-            placeholder="Customer email"
-          />
-          <FormInput
-            value={adjAmount}
-            onChange={(e) => setAdjAmount(e.target.value)}
-            type="number"
-            step="0.01"
-            placeholder="Amount (negative to debit)"
-            className="font-mono"
-          />
-          <FormInput
-            value={adjReason}
-            onChange={(e) => setAdjReason(e.target.value)}
-            placeholder="Reason (required)"
-          />
-          <PrimaryButton
-            onClick={submitAdjustment}
-            disabled={!adjEmail || !adjAmount || !adjReason}
-          >
-            Apply
-          </PrimaryButton>
-          {adjMessage && <p className="text-sm text-muted">{adjMessage}</p>}
+        <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.4fr_auto] lg:items-center">
+            <FormInput
+              value={adjEmail}
+              onChange={(e) => setAdjEmail(e.target.value)}
+              placeholder="Customer email"
+            />
+            <FormInput
+              value={adjAmount}
+              onChange={(e) => setAdjAmount(e.target.value)}
+              type="number"
+              step="0.01"
+              placeholder="Amount (negative to debit)"
+              className="font-mono"
+            />
+            <FormInput
+              value={adjReason}
+              onChange={(e) => setAdjReason(e.target.value)}
+              placeholder="Reason (required)"
+            />
+            <PrimaryButton
+              onClick={submitAdjustment}
+              disabled={!adjEmail || !adjAmount || !adjReason}
+              className="min-h-[44px] w-full whitespace-nowrap px-5 lg:w-auto"
+            >
+              Apply
+            </PrimaryButton>
+          </div>
+          {adjMessage && <p className="mt-2.5 text-sm text-muted">{adjMessage}</p>}
         </div>
         {adjResult && (
-          <div className="mt-4 max-w-sm">
+          <div className="mt-3 max-w-md">
             <BalanceMessage result={adjResult} />
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
