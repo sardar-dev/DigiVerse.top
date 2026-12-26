@@ -27,7 +27,7 @@ All color references **MUST** use these Tailwind classes rather than arbitrary i
 | **Surface / Card** | `bg-surface` | `#FFFFFF` | Product cards, modals, popovers, table bodies. |
 | **Border / Hairline** | `border-border` | `#DFE5F0` | Dividers, card boundaries, table grid lines, inputs. |
 | **Primary Text (Ink)** | `text-ink` | `#17213A` | Headings, strong numbers, titles, high-contrast labels. |
-| **Secondary Text (Muted)** | `text-muted` | `#6E7890` | Subtitles, helper text, timestamps, captions, breadcrumbs. |
+| **Secondary Text (Muted)** | `text-muted` | `#525D75` | Subtitles, helper text, timestamps, captions, breadcrumbs (WCAG AA). |
 | **Brand Primary** | `bg-brand` / `text-brand` | `#3169F5` | Primary CTA buttons, active tabs, brand logo, highlights. |
 | **Brand Light / Focus** | `border-brand-light` | `#73A0FF` | Focus rings, input focus, hover outlines. |
 | **Brand Dark (Active)** | `hover:bg-brand-dark` | `#1E4FD6` | Pressed states, active hover on primary buttons. |

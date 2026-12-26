@@ -38,6 +38,11 @@ body {
   color: #fff;
 }
 
+/* Keep prices, balances, and crypto amounts neatly aligned vertically */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

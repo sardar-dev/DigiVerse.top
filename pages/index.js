@@ -812,9 +812,12 @@ function HeroSection({ inStock, search, setSearch }) {
                   </svg>
                 </button>
               )}
-              <PrimaryButton type="submit" className="flex-shrink-0 rounded-xl px-4 sm:px-5 text-xs sm:text-sm font-semibold min-h-11">
+              <button
+                type="submit"
+                className="inline-flex min-h-11 flex-shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand-soft px-4 sm:px-5 text-xs sm:text-sm font-semibold text-brand-dark transition-colors hover:bg-brand hover:text-white hover:border-brand active:scale-[0.98]"
+              >
                 {t("Search")}
-              </PrimaryButton>
+              </button>
             </form>
 
             {/* CTA buttons — stacked on mobile, row on sm+ */}

@@ -30,10 +30,10 @@ export default function ProductCard({ product, onBuy, onShare, disabled }) {
 
   return (
     <div
-      className={`group relative flex flex-col justify-between rounded-2xl border border-border/85 bg-surface p-5 shadow-card transition-all duration-200 ${
+      className={`group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-card transition-all duration-200 ${
         outOfStock
           ? "bg-bg/60"
-          : "before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-brand before:to-transparent before:opacity-0 before:transition-opacity hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_14px_30px_-8px_rgba(49,105,245,0.2),0_0_0_1px_rgba(49,105,245,0.15)] hover:before:opacity-100"
+          : "hover:-translate-y-0.5 hover:border-brand/35 hover:shadow-card-hover"
       }`}
       aria-disabled={outOfStock || undefined}
     >
@@ -210,12 +210,12 @@ export default function ProductCard({ product, onBuy, onShare, disabled }) {
 
         <Link
           href={getProductUrl(product)}
-          className={`min-h-10 px-4 sm:px-5 py-2 font-semibold text-xs sm:text-sm rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-sm ${
+          className={`min-h-11 px-4 sm:px-5 py-2 font-semibold text-xs sm:text-sm rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-sm ${
             outOfStock
               ? "bg-bg text-muted border border-border hover:bg-surface cursor-pointer"
               : isDemo
-              ? "bg-gradient-to-r from-brand to-indigo-600 text-white hover:opacity-95 active:scale-95 shadow-brand/25"
-              : "bg-brand text-white hover:bg-brand-hover active:scale-95 shadow-brand/20"
+              ? "bg-gradient-to-r from-brand to-indigo-600 text-white hover:opacity-95 active:scale-[0.98]"
+              : "bg-brand text-white hover:bg-brand-dark active:scale-[0.98]"
           }`}
           aria-label={outOfStock ? t("{title} is out of stock", { title: product.title }) : t("Buy {title}", { title: product.title })}
         >
