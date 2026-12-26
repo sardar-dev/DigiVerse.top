@@ -79,6 +79,7 @@ export default function StatsTab() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [bestRange, setBestRange] = useState("7d");
 
   async function load() {
     setLoading(true);
@@ -411,33 +412,85 @@ export default function StatsTab() {
             }
           />
         </div>
-        <DataTable>
-          <thead className="border-b border-border text-left text-xs text-muted">
-            <tr>
-              <th className="px-4 py-2.5">Best sellers</th>
-              <th className="px-4 py-2.5 text-right">Units</th>
-              <th className="px-4 py-2.5 text-right">Sales</th>
-              <th className="px-4 py-2.5 text-right">Profit</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {products.top.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-3 text-muted">
-                  No delivered orders yet.
-                </td>
-              </tr>
-            )}
-            {products.top.map((p) => (
-              <tr key={p.title}>
-                <td className="px-4 py-2.5 text-ink">{p.title}</td>
-                <td className="px-4 py-2.5 text-right font-mono">{p.units}</td>
-                <td className="px-4 py-2.5 text-right font-mono text-muted">{money(p.revenue)}</td>
-                <td className="px-4 py-2.5 text-right font-mono font-medium">{money(p.profit)}</td>
-              </tr>
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-muted">
+            Best sellers{" "}
+            <span className="font-normal">
+              ({bestRange === "24h" ? "last 24 hours" : bestRange === "7d" ? "last 7 days" : bestRange === "30d" ? "last 30 days" : "all time"})
+            </span>
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-full border border-border bg-bg p-0.5" role="tablist" aria-label="Best sellers time range">
+            {[
+              { id: "24h", label: "24h" },
+              { id: "7d", label: "7 days" },
+              { id: "30d", label: "1 month" },
+              { id: "all", label: "All time" },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                role="tab"
+                aria-selected={bestRange === r.id}
+                onClick={() => setBestRange(r.id)}
+                className={`min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-[28px] ${
+                  bestRange === r.id
+                    ? "bg-brand text-white shadow-xs"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                {r.label}
+              </button>
             ))}
-          </tbody>
-        </DataTable>
+          </div>
+        </div>
+        {(() => {
+          const rows = products.topByPeriod?.[bestRange] ?? (bestRange === "all" ? products.top : []);
+          return (
+            <DataTable>
+              <thead className="border-b border-border text-left text-xs text-muted">
+                <tr>
+                  <th className="px-4 py-2.5">Best sellers</th>
+                  <th className="px-4 py-2.5 text-right">Units</th>
+                  <th className="px-4 py-2.5 text-right">Sales</th>
+                  <th className="px-4 py-2.5 text-right">Profit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-4 text-center text-sm text-muted">
+                      No delivered orders in this period.
+                    </td>
+                  </tr>
+                )}
+                {rows.map((p, idx) => (
+                  <tr key={p.title} className="transition-colors hover:bg-bg/50">
+                    <td className="px-4 py-2.5 text-ink">
+                      <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-soft font-mono text-[10px] font-bold text-brand-dark">
+                        {idx + 1}
+                      </span>
+                      {p.title}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold" dir="ltr">
+                      {p.units}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-muted" dir="ltr">
+                      {money(p.revenue)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-medium" dir="ltr">
+                      <span className="text-success">{money(p.profit)}</span>
+                      {p.revenue > 0 && (
+                        <span className="ml-1.5 rounded-full bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                          {pct(p.profit, p.revenue)}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          );
+        })()}
 
         <h3 className="mb-1 mt-8 text-sm font-semibold text-ink">Selling fast at your suppliers</h3>
         <p className="mb-3 text-xs text-muted">

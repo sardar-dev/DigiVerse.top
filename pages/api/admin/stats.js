@@ -212,10 +212,76 @@ async function getMonthly(months = 12) {
   });
 }
 
+// Computes top sellers for 24h, 7d, and 30d from a single lightweight query
+// of delivered orders in the last 30 days (zero SQL migration needed).
+async function getTopRecent(since24h, since7, since30, limit = 10) {
+  const q = (cols) =>
+    supabaseAdmin
+      .from("orders")
+      .select(cols)
+      .eq("status", "delivered")
+      .gte("created_at", since30)
+      .order("created_at", { ascending: false })
+      .limit(ORDER_ROW_CAP);
+
+  let res = await q("product_id, quantity, total, unit_cost, created_at, products(title, cost_price)");
+  if (res.error && /unit_cost/i.test(res.error.message)) {
+    res = await q("product_id, quantity, total, created_at, products(title, cost_price)");
+  }
+
+  const maps = {
+    "24h": new Map(),
+    "7d": new Map(),
+    "30d": new Map(),
+  };
+
+  const add = (map, o, qty, rev, gain) => {
+    const key = o.product_id ?? o.products?.title ?? "unknown";
+    const cur = map.get(key) || {
+      title: o.products?.title || `#${o.product_id}`,
+      units: 0,
+      revenue: 0,
+      profit: 0,
+    };
+    cur.units += qty;
+    cur.revenue += rev;
+    cur.profit += gain;
+    map.set(key, cur);
+  };
+
+  for (const o of res.data || []) {
+    const qty = Number(o.quantity) || 0;
+    const rev = Number(o.total) || 0;
+    const cost = Number(o.unit_cost ?? o.products?.cost_price ?? 0) * qty;
+    const gain = rev - cost;
+    add(maps["30d"], o, qty, rev, gain);
+    if (o.created_at >= since7) add(maps["7d"], o, qty, rev, gain);
+    if (o.created_at >= since24h) add(maps["24h"], o, qty, rev, gain);
+  }
+
+  const toList = (map) =>
+    Array.from(map.values())
+      .sort((a, b) => b.units - a.units || b.revenue - a.revenue)
+      .slice(0, limit)
+      .map((p) => ({
+        title: p.title,
+        units: p.units,
+        revenue: round(p.revenue),
+        profit: round(p.profit),
+      }));
+
+  return {
+    "24h": toList(maps["24h"]),
+    "7d": toList(maps["7d"]),
+    "30d": toList(maps["30d"]),
+  };
+}
+
 export default async function handler(req, res) {
   const session = await requireAdmin(req, res);
   if (!session) return;
 
+  const since24h = new Date(Date.now() - 86400000).toISOString();
   const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
   const count = (table, apply) => {
@@ -224,7 +290,7 @@ export default async function handler(req, res) {
     return q;
   };
 
-  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, rpc, monthly] =
+  const [users, users7, users30, productsAll, productsLive, productsManual, invoicesPending, adjustments, recentUsers, market, rpc, monthly, topRecent] =
     await Promise.all([
       count("profiles"),
       count("profiles", (q) => q.gte("created_at", since7)),
@@ -244,6 +310,7 @@ export default async function handler(req, res) {
         .limit(15),
       supabaseAdmin.rpc("admin_order_stats"),
       getMonthly(12).catch(() => []),
+      getTopRecent(since24h, since7, since30, 10).catch(() => ({ "24h": [], "7d": [], "30d": [] })),
     ]);
 
   const st = !rpc.error && rpc.data ? rpc.data : await statsFromRows(since7, since30);
@@ -289,6 +356,17 @@ export default async function handler(req, res) {
         revenue: round(p.revenue),
         profit: round(p.profit),
       })),
+      topByPeriod: {
+        "24h": topRecent["24h"],
+        "7d": topRecent["7d"],
+        "30d": topRecent["30d"],
+        all: (st.top || []).map((p) => ({
+          title: p.title,
+          units: Number(p.units),
+          revenue: round(p.revenue),
+          profit: round(p.profit),
+        })),
+      },
       // null = migration 020 not run yet.
       market: market.error
         ? null
