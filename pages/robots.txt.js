@@ -29,6 +29,7 @@ Disallow: /api
 # LLM & AI Knowledge Files (AEO & GEO Optimization)
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /catalog.txt
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `
