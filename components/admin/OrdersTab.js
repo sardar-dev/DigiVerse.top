@@ -107,12 +107,12 @@ export default function OrdersTab({
                 {o.failure_reason && (() => {
                   const notice = formatSupplierNotice(o.failure_reason);
                   return (
-                    <div className="mt-2 max-w-full whitespace-normal rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-left">
-                      <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-400">
+                    <div className="mt-2 max-w-full whitespace-normal rounded-lg border border-warning/30 bg-warning-soft p-2 text-left">
+                      <div className="flex items-center gap-1 text-[11px] font-semibold text-warning">
                         <span aria-hidden="true">⚠️</span>
                         <span>{notice.summary || "API / Supplier Error"}</span>
                       </div>
-                      <div className="mt-1 font-mono text-[10px] leading-tight text-ink break-all">
+                      <div className="mt-1 break-all font-mono text-[10px] leading-tight text-ink">
                         {notice.raw}
                       </div>
                     </div>

@@ -37,7 +37,7 @@ function resolveHashTarget(rawHash) {
   const hash = (rawHash || "").replace(/^#/, "");
   if (LEGACY_HASH_MAP[hash]) return LEGACY_HASH_MAP[hash];
   if (ADMIN_TAB_IDS.includes(hash)) return { tab: hash, sub: null };
-  return { tab: "products", sub: null };
+  return { tab: "dashboard", sub: null };
 }
 
 export default function Admin() {
@@ -48,7 +48,7 @@ export default function Admin() {
   const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const loadedRef = useRef({ products: false, orders: false, manual: false, settings: false });
-  const [tab, setTabState] = useState("products");
+  const [tab, setTabState] = useState("dashboard");
   const [subHint, setSubHint] = useState({ tab: null, sub: null, seq: 0 });
   // Keep the open section in the URL (#orders …) so a refresh — or a
   // shared/bookmarked link — returns to the same page, with no storage

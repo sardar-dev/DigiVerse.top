@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import StatCard from "./StatCard";
 import DataTable from "./DataTable";
 import SectionHeading from "../ui/SectionHeading";
 import { SecondaryButton } from "../ui/Button";
@@ -136,23 +135,56 @@ export default function StatsTab() {
         </p>
       )}
 
-      <div>
+      <section>
         <h3 className="mb-3 text-sm font-semibold text-ink">Users</h3>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Total users" value={users.total} />
-          <StatCard label="New (7 days)" value={users.last7} />
-          <StatCard label="New (30 days)" value={users.last30} />
-          <StatCard
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <MetricCard
+            label="Total users"
+            value={users.total}
+            sub="Registered accounts"
+            accent="brand"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="New (7 days)"
+            value={users.last7}
+            sub="Joined last 7 days"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="New (30 days)"
+            value={users.last30}
+            sub="Joined last 30 days"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            }
+          />
+          <MetricCard
             label="Customers who bought"
             value={users.buyers}
-            hint={
-              users.total
-                ? `${((users.buyers / users.total) * 100).toFixed(1)}% of users`
-                : undefined
+            badge={pct(users.buyers, users.total)}
+            sub={users.total ? `of ${users.total} users` : "No users yet"}
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             }
           />
         </div>
-      </div>
+      </section>
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -330,13 +362,54 @@ export default function StatsTab() {
         </div>
       </div>
 
-      <div>
+      <section>
         <h3 className="mb-3 text-sm font-semibold text-ink">Products</h3>
-        <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Total products" value={products.total} />
-          <StatCard label="Live on store" value={products.live} />
-          <StatCard label="Manual products" value={products.manual} />
-          <StatCard label="DigiTrust products" value={products.total - products.manual} />
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <MetricCard
+            label="Total products"
+            value={products.total}
+            sub="Catalog total"
+            accent="brand"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Live on store"
+            value={products.live}
+            badge={pct(products.live, products.total)}
+            sub={`of ${products.total} products`}
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Manual products"
+            value={products.manual}
+            sub="Admin fulfilled"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="API / Supplier"
+            value={products.total - products.manual}
+            sub="Synced automatically"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            }
+          />
         </div>
         <DataTable>
           <thead className="border-b border-border text-left text-xs text-muted">
@@ -416,18 +489,68 @@ export default function StatsTab() {
             </tbody>
           </DataTable>
         )}
-      </div>
+      </section>
 
-      <div>
+      <section>
         <h3 className="mb-3 text-sm font-semibold text-ink">Wallet</h3>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          <StatCard label="Top-ups credited" value={wallet.topups} />
-          <StatCard label="Top-up volume" value={money(wallet.topupTotal)} />
-          <StatCard label="Balances held" value={money(wallet.heldBalance)} hint="owed to users" />
-          <StatCard label="Pending invoices" value={wallet.pendingInvoices} />
-          <StatCard label="Manual adjustments" value={wallet.adjustments} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <MetricCard
+            label="Top-ups credited"
+            value={wallet.topups}
+            sub="Completed deposits"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Top-up volume"
+            value={money(wallet.topupTotal)}
+            sub="Total credited"
+            accent="success"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Balances held"
+            value={money(wallet.heldBalance)}
+            sub="Owed to users"
+            accent="brand"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Pending invoices"
+            value={wallet.pendingInvoices}
+            sub="Awaiting payment"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
+          />
+          <MetricCard
+            label="Manual adjustments"
+            value={wallet.adjustments}
+            sub="Admin credits/debits"
+            accent="neutral"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+            }
+          />
         </div>
-      </div>
+      </section>
 
       <div>
         <h3 className="mb-3 text-sm font-semibold text-ink">Newest users</h3>

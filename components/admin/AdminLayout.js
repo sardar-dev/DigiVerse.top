@@ -51,7 +51,27 @@ export default function AdminLayout({ tab, onTabChange, dashboard, pendingManual
       : id === "withdrawals" && dashboard?.pendingWithdrawals > 0
       ? dashboard.pendingWithdrawals
       : 0;
-  const low = dashboard && (dashboard.digitrust?.low || dashboard.xpro?.low);
+  const supplierList = dashboard
+    ? [
+        dashboard.digitrust,
+        dashboard.xpro,
+        dashboard.emstore,
+        dashboard.shotix,
+        dashboard.tunvn,
+        dashboard.ppure,
+        dashboard.satu,
+      ].filter(Boolean)
+    : [];
+  const totalBalance = supplierList.reduce(
+    (sum, s) =>
+      !s.error && s.balance !== null && s.balance !== undefined
+        ? sum + Number(s.balance)
+        : sum,
+    0
+  );
+  const lowCount = supplierList.filter((s) => !s.error && s.low).length;
+  const errCount = supplierList.filter((s) => Boolean(s.error)).length;
+  const hasSupplierAlert = lowCount > 0 || errCount > 0;
 
   return (
     <div className="min-h-screen bg-bg font-body text-ink">
@@ -73,46 +93,44 @@ export default function AdminLayout({ tab, onTabChange, dashboard, pendingManual
               DigiVerse <span className="font-normal text-muted">Admin</span>
             </span>
           </a>
-          {dashboard && (
-            <div
-              className={`flex flex-wrap gap-x-4 gap-y-1 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                low ? "bg-danger-soft text-danger" : "bg-brand-soft text-brand"
+          {dashboard && supplierList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onTabChange("dashboard")}
+              title="Open Dashboard to view individual supplier balances"
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                errCount > 0
+                  ? "border-danger/30 bg-danger-soft text-danger hover:border-danger/50"
+                  : lowCount > 0
+                  ? "border-warning/30 bg-warning-soft text-warning hover:border-warning/50"
+                  : "border-border bg-brand-soft text-brand-dark hover:border-brand-light"
               }`}
             >
-              <span>
-                DigiTrust:{" "}
-                {dashboard.digitrust.error ? "unavailable" : `$${Number(dashboard.digitrust.balance).toFixed(2)}`}
-                {dashboard.digitrust.low && " — LOW"}
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  errCount > 0 ? "bg-danger" : lowCount > 0 ? "bg-warning" : "bg-success"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-mono" dir="ltr">
+                ${totalBalance.toFixed(2)}
               </span>
-              {dashboard.xpro && (
-                <span>
-                  XPro:{" "}
-                  {dashboard.xpro.error || dashboard.xpro.balance === null
-                    ? "unavailable"
-                    : `$${Number(dashboard.xpro.balance).toFixed(2)}`}
-                  {dashboard.xpro.low && " — LOW"}
+              {errCount > 0 && (
+                <span className="rounded-full bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold">
+                  {errCount} err
                 </span>
               )}
-              {dashboard.ppure && (
-                <span>
-                  Ppure:{" "}
-                  {dashboard.ppure.error || dashboard.ppure.balance === null
-                    ? "unavailable"
-                    : `$${Number(dashboard.ppure.balance).toFixed(2)}`}
-                  {dashboard.ppure.low && " — LOW"}
+              {lowCount > 0 && (
+                <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold">
+                  {lowCount} low
                 </span>
               )}
-              {dashboard.satu && (
-                <span>
-                  Satu:{" "}
-                  {dashboard.satu.error || dashboard.satu.balance === null
-                    ? "unavailable"
-                    : `$${Number(dashboard.satu.balance).toFixed(2)}`}
-                  {dashboard.satu.low && " — LOW"}
+              {!hasSupplierAlert && dashboard.lastSync && (
+                <span className="hidden text-[11px] font-normal text-muted sm:inline">
+                  · Synced {new Date(dashboard.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               )}
-              <span>Synced: {dashboard.lastSync ? new Date(dashboard.lastSync).toLocaleString() : "never"}</span>
-            </div>
+            </button>
           )}
         </div>
 
