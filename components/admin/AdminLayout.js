@@ -135,13 +135,13 @@ export default function AdminLayout({ tab, onTabChange, dashboard, pendingManual
         </div>
 
         {/* Phones / small screens: one scrollable row of chips */}
-        <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="Admin sections">
+        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="Admin sections">
           {ALL.map((t) => (
             <button
               key={t.id}
               onClick={() => onTabChange(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
-              className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`flex min-h-[44px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                 tab === t.id
                   ? "border-brand bg-brand text-white"
                   : "border-border bg-surface text-muted hover:text-ink"

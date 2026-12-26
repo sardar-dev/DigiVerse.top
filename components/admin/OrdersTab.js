@@ -98,6 +98,48 @@ export default function OrdersTab({
   onReload,
   refreshingOrders = false,
 }) {
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const statusBuckets = {
+    all: visibleOrders.length,
+    manual: visibleOrders.filter((o) => o.status === "awaiting_manual_fulfillment").length,
+    issues: visibleOrders.filter(
+      (o) =>
+        o.status === "failed" ||
+        o.status === "needs_reconciliation" ||
+        Boolean(o.failure_reason)
+    ).length,
+    fulfilling: visibleOrders.filter(
+      (o) => o.status === "fulfilling" || o.status === "payment_submitted"
+    ).length,
+    completed: visibleOrders.filter((o) => o.status === "completed").length,
+  };
+
+  const filteredOrders =
+    statusFilter === "all"
+      ? visibleOrders
+      : statusFilter === "manual"
+      ? visibleOrders.filter((o) => o.status === "awaiting_manual_fulfillment")
+      : statusFilter === "issues"
+      ? visibleOrders.filter(
+          (o) =>
+            o.status === "failed" ||
+            o.status === "needs_reconciliation" ||
+            Boolean(o.failure_reason)
+        )
+      : statusFilter === "fulfilling"
+      ? visibleOrders.filter(
+          (o) => o.status === "fulfilling" || o.status === "payment_submitted"
+        )
+      : visibleOrders.filter((o) => o.status === "completed");
+
+  const FILTER_PILLS = [
+    { id: "all", label: "All", count: statusBuckets.all },
+    { id: "manual", label: "Manual pending", count: statusBuckets.manual, tone: "warning" },
+    { id: "issues", label: "Failed / issue", count: statusBuckets.issues, tone: "danger" },
+    { id: "fulfilling", label: "Fulfilling", count: statusBuckets.fulfilling, tone: "brand" },
+    { id: "completed", label: "Completed", count: statusBuckets.completed, tone: "success" },
+  ];
 
   // ---- shared cell contents: used by both the wide table and the small-screen cards ----
   const orderCell = (o) => (
@@ -325,7 +367,7 @@ export default function OrdersTab({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <FormInput
           value={orderSearch}
           onChange={(e) => setOrderSearch(e.target.value)}
@@ -338,12 +380,47 @@ export default function OrdersTab({
             onClick={onRefresh}
             disabled={refreshingOrders}
             title="Refresh orders and settle any fulfilling deliveries"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap sm:min-h-[38px]"
           >
             <span className={refreshingOrders ? "inline-block animate-spin" : ""} aria-hidden="true">↻</span>
             <span>{refreshingOrders ? "Refreshing…" : "Refresh"}</span>
           </SecondaryButton>
         )}
+      </div>
+
+      {/* Quick status filter pills (client-side, zero extra API calls) */}
+      <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Filter orders by status">
+        {FILTER_PILLS.map((p) => {
+          const active = statusFilter === p.id;
+          const badgeTone = active
+            ? "bg-white/25 text-white"
+            : p.count > 0 && p.tone === "danger"
+            ? "bg-danger-soft text-danger"
+            : p.count > 0 && p.tone === "warning"
+            ? "bg-warning-soft text-warning"
+            : p.count > 0 && p.tone === "success"
+            ? "bg-success-soft text-success"
+            : "bg-bg text-muted";
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setStatusFilter(p.id)}
+              className={`inline-flex min-h-[40px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-[34px] ${
+                active
+                  ? "border-brand bg-brand text-white shadow-card"
+                  : "border-border bg-surface text-ink hover:border-brand-light hover:bg-brand-soft/50"
+              }`}
+            >
+              <span>{p.label}</span>
+              <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${badgeTone}`} dir="ltr">
+                {p.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {digitrustOrders && (
@@ -389,7 +466,14 @@ export default function OrdersTab({
             </tr>
           </thead>
           <tbody>
-            {visibleOrders.map((o) => (
+            {filteredOrders.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-6 text-center text-sm text-muted">
+                  No orders match this filter.
+                </td>
+              </tr>
+            )}
+            {filteredOrders.map((o) => (
               <tr key={o.id} className="border-b border-border align-top last:border-0">
                 <td className="px-4 py-3">{orderCell(o)}</td>
                 <td className="break-words px-4 py-3 text-ink">{customerCell(o)}</td>
@@ -408,10 +492,12 @@ export default function OrdersTab({
 
       {/* Phones, tablets and small laptops: one card per order. */}
       <div className="space-y-3 xl:hidden">
-        {visibleOrders.length === 0 && (
-          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted shadow-card">No orders found.</p>
+        {filteredOrders.length === 0 && (
+          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted shadow-card">
+            No orders match this filter.
+          </p>
         )}
-        {visibleOrders.map((o) => (
+        {filteredOrders.map((o) => (
           <div key={o.id} className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card">
             <div className="min-w-0">{orderCell(o)}</div>
             <div className="grid gap-4 sm:grid-cols-2">
