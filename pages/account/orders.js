@@ -7,7 +7,7 @@ import SiteHeader from "../../components/layout/SiteHeader";
 import SiteFooter from "../../components/layout/SiteFooter";
 import PageContainer from "../../components/layout/PageContainer";
 import StatusBadge from "../../components/ui/StatusBadge";
-import { LoadingState } from "../../components/ui/States";
+import { CardListSkeleton } from "../../components/ui/States";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import DeliveredItems from "../../components/ui/DeliveredItems";
 import OrderProgress from "../../components/ui/OrderProgress";
@@ -391,7 +391,7 @@ export default function Orders() {
           )}
 
           {/* ── Order List / States ── */}
-          {!orders && <LoadingState label={t("Loading your orders…")} />}
+          {!orders && <CardListSkeleton count={3} label={t("Loading your orders…")} />}
 
           {orders && orders.length === 0 && (
             <div className="rounded-3xl border border-border/80 bg-surface p-10 text-center shadow-card space-y-4">

@@ -67,7 +67,7 @@ export default function RecentOrders() {
 
   return (
     <section
-      className="border-t border-border bg-gradient-to-b from-surface via-bg/30 to-surface py-12 sm:py-16"
+      className="border-t border-border bg-surface py-12 sm:py-16"
       aria-labelledby="recent-orders-title"
     >
       <PageContainer>
@@ -83,7 +83,7 @@ export default function RecentOrders() {
             </span>
           </div>
 
-          <h2 id="recent-orders-title" className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          <h2 id="recent-orders-title" className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
             {t("Recent orders")}
           </h2>
 

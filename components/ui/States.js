@@ -31,6 +31,34 @@ export function LoadingState({ label }) {
   );
 }
 
+export function CardListSkeleton({ count = 3, label = "Loading…" }) {
+  return (
+    <div className="space-y-4" role="status" aria-live="polite" aria-label={label}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="animate-pulse rounded-2xl border border-border bg-surface p-5 shadow-card"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="h-11 w-11 shrink-0 rounded-xl bg-bg" />
+              <div className="space-y-2 flex-1 max-w-xs">
+                <div className="h-4 w-3/4 rounded-md bg-bg" />
+                <div className="h-3 w-1/2 rounded-md bg-bg" />
+              </div>
+            </div>
+            <div className="h-6 w-20 shrink-0 rounded-full bg-bg" />
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3.5">
+            <div className="h-3 w-28 rounded-md bg-bg" />
+            <div className="h-4 w-16 rounded-md bg-bg" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ErrorState({ title, description, onRetry }) {
   const { t } = useT();
   title = title ?? t("Something went wrong");

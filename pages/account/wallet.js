@@ -688,25 +688,25 @@ export default function Wallet() {
                                 setSelectedNetwork(net.id);
                                 setMessage("");
                               }}
-                              className={`group relative flex items-center justify-between rounded-xl border p-3 text-left transition-all duration-150 disabled:opacity-60 ${
+                              className={`group relative flex min-h-[62px] items-center justify-between rounded-xl border p-3.5 text-left transition-all duration-150 disabled:opacity-60 ${
                                 active
-                                  ? "border-brand bg-brand-soft/50 ring-2 ring-brand/30 shadow-xs"
-                                  : "border-border bg-surface hover:border-brand-light hover:bg-brand-soft/10"
+                                  ? "border-brand bg-brand-soft/60 ring-1 ring-brand/40 shadow-card"
+                                  : "border-border bg-surface hover:border-brand/40 hover:bg-bg/80"
                               }`}
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <CryptoBadge networkId={net.id} size="md" />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-bold text-xs sm:text-sm text-ink group-hover:text-brand transition-colors">
+                                    <span className="font-semibold text-xs sm:text-sm text-ink group-hover:text-brand-dark transition-colors">
                                       {net.coinTitle}
                                     </span>
-                                    <span className="text-muted/40 text-xs">|</span>
-                                    <span className="text-[11px] font-extrabold text-brand tracking-wide">
+                                    <span className="text-border text-xs" aria-hidden="true">·</span>
+                                    <span className="text-[11px] font-semibold text-brand-dark tracking-wide">
                                       {net.chainTitle}
                                     </span>
                                   </div>
-                                  <span className="block text-[10px] text-muted truncate mt-0.5">
+                                  <span className="block text-[11px] text-muted truncate mt-0.5">
                                     {net.subtitle || net.networkName}
                                   </span>
                                 </div>
@@ -755,7 +755,7 @@ export default function Wallet() {
                       <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                         <StepBadge n={1} /> {t("Send the exact amount")}
                       </div>
-                      <div className="rounded-xl border border-border bg-brand-soft p-4">
+                      <div className="rounded-2xl border border-border bg-bg p-4 shadow-card">
                         <div className="text-xs text-muted">{t("Send exactly")}</div>
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5">

@@ -326,7 +326,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-dark" aria-hidden="true" />
                 {t("Simple 3-Step Process")}
               </span>
-              <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
                 {t("How it works")}
               </h2>
               <p className="mx-auto max-w-lg text-sm text-muted leading-relaxed">
@@ -499,7 +499,7 @@ export default function Storefront({ initialProducts, referralEnabled: initialRe
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                  <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
                     {t("Products")}
                   </h2>
                   {products.length > 0 && (
