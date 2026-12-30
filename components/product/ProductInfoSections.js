@@ -8,8 +8,8 @@ export default function ProductInfoSections({ content, guideHref, more = [], t }
       <div>
         <h2 className="text-xl font-bold text-ink">{t("Product facts")}</h2>
         <dl className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2">
-          {facts.map(([k, v]) => (
-            <div key={k} className="bg-surface p-3.5">
+          {facts.map(([k, v], i) => (
+            <div key={k} className={`bg-surface p-3.5 ${facts.length % 2 === 1 && i === facts.length - 1 ? "sm:col-span-2" : ""}`}>
               <dt className="text-xs text-muted">{k}</dt>
               <dd className="mt-0.5 text-sm font-semibold text-ink">{v}</dd>
             </div>
