@@ -86,32 +86,32 @@ export default function SiteFooter() {
             {/* Column 1: Products */}
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Products")}</p>
-              <ul className="space-y-2.5 text-xs sm:text-sm">
+              <ul className="space-y-0 text-xs sm:space-y-2.5 sm:text-sm">
                 <li>
-                  <Link href="/" className="text-muted transition-colors hover:text-brand">
+                  <Link href="/" className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Storefront Catalog")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/muse-ai-tokens" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/muse-ai-tokens" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Muse AI Tokens")}
                   </Link>
                 </li>
                 {referralEnabled && (
                   <li>
-                    <Link href="/account/referrals" prefetch={false} className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-brand">
+                    <Link href="/account/referrals" prefetch={false} className="inline-flex items-center gap-1.5 inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                       <span>{t("Referral Rewards")}</span>
                       <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">FREE</span>
                     </Link>
                   </li>
                 )}
                 <li>
-                  <Link href="/account/orders" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/account/orders" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Order History")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/account/wallet" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/account/wallet" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Wallet & Top-up")}
                   </Link>
                 </li>
@@ -121,9 +121,9 @@ export default function SiteFooter() {
             {/* Column 2: Support */}
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Support")}</p>
-              <ul className="space-y-2.5 text-xs sm:text-sm">
+              <ul className="space-y-0 text-xs sm:space-y-2.5 sm:text-sm">
                 <li>
-                  <a href={SUPPORT_TELEGRAM} target="_blank" rel="noopener noreferrer" className="text-muted transition-colors hover:text-brand">
+                  <a href={SUPPORT_TELEGRAM} target="_blank" rel="noopener noreferrer" className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Customer Support Desk")}
                   </a>
                 </li>
@@ -132,7 +132,7 @@ export default function SiteFooter() {
                     href={SUPPORT_TELEGRAM}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted transition-colors hover:text-brand"
+                    className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0"
                   >
                     {t("Telegram Support")}
                   </a>
@@ -141,18 +141,18 @@ export default function SiteFooter() {
                   <button
                     type="button"
                     onClick={() => setFeedbackOpen(true)}
-                    className="text-left text-muted transition-colors hover:text-brand"
+                    className="text-left inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0"
                   >
                     {t("Feedback & Suggestions")}
                   </button>
                 </li>
                 <li>
-                  <Link href="/blog" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/blog" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Blog & Knowledge Base")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/about" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("About DigiVerse")}
                   </Link>
                 </li>
@@ -162,25 +162,25 @@ export default function SiteFooter() {
             {/* Column 3: Legal & Account */}
             <div className="col-span-2 space-y-3 sm:col-span-1">
               <p className="text-xs font-bold uppercase tracking-wider text-ink">{t("Legal")}</p>
-              <ul className="grid grid-cols-2 gap-2 text-xs sm:block sm:space-y-2.5 sm:text-sm">
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-0 text-xs sm:block sm:space-y-2.5 sm:text-sm">
                 <li>
-                  <Link href="/terms" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/terms" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Terms of Service")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacy" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/privacy" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Privacy Policy")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                  <Link href="/about" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                     {t("Replacement Warranty")}
                   </Link>
                 </li>
                 {loggedIn && (
                   <li>
-                    <Link href="/account/orders" prefetch={false} className="text-muted transition-colors hover:text-brand">
+                    <Link href="/account/orders" prefetch={false} className="inline-block py-2.5 text-muted transition-colors hover:text-brand sm:py-0">
                       {t("My Account")}
                     </Link>
                   </li>
