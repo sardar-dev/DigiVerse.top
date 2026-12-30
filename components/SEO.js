@@ -13,7 +13,7 @@ export default function SEO({
   noindex = false,
   image,
   type = "website",
-  cardType = "summary", // compact summary card so no massive banner appears!
+  cardType, // default: large card for the shared 1200x630 banner, compact card for custom (square product) images
   imageWidth,
   imageHeight,
   keywords,
@@ -40,7 +40,7 @@ export default function SEO({
   // Default to square branded preview image (600x600, ~29KB)
   // Perfectly optimized for WhatsApp (<300KB requirement), Telegram, Facebook, Twitter
   const isCustomImage = Boolean(image);
-  const defaultImage = `${SITE_URL}/og-preview.jpg`;
+  const defaultImage = `${SITE_URL}/og-banner.jpg`; // 1200x630 banner, 171KB
   const img = isCustomImage
     ? (/^https?:\/\//.test(image) ? image : `${SITE_URL}${image}`)
     : defaultImage;
@@ -51,8 +51,8 @@ export default function SEO({
   const isJpg = isCustomImage ? /\.jpe?g($|\?)/i.test(img) : true;
   const isWebp = isCustomImage && /\.webp($|\?)/i.test(img);
   const mimeType = isJpg ? "image/jpeg" : isWebp ? "image/webp" : "image/png";
-  const imgW = imageWidth || (isCustomImage ? 512 : 600);
-  const imgH = imageHeight || (isCustomImage ? 512 : 600);
+  const imgW = imageWidth || (isCustomImage ? 512 : 1200);
+  const imgH = imageHeight || (isCustomImage ? 512 : 630);
 
   return (
     <Head>
@@ -93,7 +93,7 @@ export default function SEO({
       <meta property="og:image:alt" content={fullTitle} />
 
       {/* Twitter / X & Telegram Card (summary = clean compact card, NOT massive banner) */}
-      <meta name="twitter:card" content={cardType} />
+      <meta name="twitter:card" content={cardType || (isCustomImage ? "summary" : "summary_large_image")} />
       <meta name="twitter:url" content={url} />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={desc} />
