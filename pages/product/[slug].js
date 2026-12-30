@@ -1373,7 +1373,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                           {rel.imageUrl ? (
                             <img
                               src={rel.imageUrl}
-                              alt=""
+                              alt={rel.title}
                               className="h-10 w-10 rounded-xl border border-border object-cover bg-bg p-0.5"
                             />
                           ) : (

@@ -26,14 +26,18 @@ import { getReferralSettings } from "../lib/referralSettings";
 // actual product list immediately, not an empty page that fills in
 // after a client-side fetch.
 export async function getServerSideProps({ query, locale, res }) {
-  // Same list for every visitor, so let Vercel's edge serve it for 30s
+  // Same list for every visitor, so let Vercel's edge serve it for 2 minutes
   // (and refresh in the background) instead of querying the database on
   // every page view.
-  res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+  res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
   const { data } = await fetchStorefrontProducts();
   const fullList = data || [];
   // Products merged as options (e.g. 1 Month / 2 Months) show as one card.
-  const list = collapseVariants(fullList);
+  // Homepage cards only show a short blurb, so send a trimmed description
+  // instead of every product's full text (smaller HTML, faster first byte).
+  const list = collapseVariants(fullList).map((p) =>
+    p.description && p.description.length > 300 ? { ...p, description: p.description.slice(0, 300) } : p
+  );
 
   // Permanent 301 redirect legacy /?product=<id> or /?buy=<id> queries
   // to dedicated SEO-optimized product pages (e.g. /buy-muse-ai-tokens).
@@ -916,7 +920,7 @@ function HeroSection({ inStock, search, setSearch }) {
                           loading="lazy"
                           decoding="async"
                           src={getThumbUrl(p.image_url, 100)}
-                          alt=""
+                          alt={p.title}
                           width={48}
                           height={48}
                           className="h-12 w-12 flex-shrink-0 rounded-xl border border-border/80 bg-surface p-0.5 object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105"
@@ -1033,7 +1037,7 @@ function HeroSection({ inStock, search, setSearch }) {
                                 loading="lazy"
                                 decoding="async"
                                 src={getThumbUrl(p.image_url, 100)}
-                                alt=""
+                                alt={p.title}
                                 width={40}
                                 height={40}
                                 className="h-10 w-10 shrink-0 rounded-xl border border-border/80 bg-bg p-0.5 object-cover shadow-2xs group-hover:scale-105 transition-transform"

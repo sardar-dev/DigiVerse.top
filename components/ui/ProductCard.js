@@ -52,7 +52,7 @@ export default function ProductCard({ product, onBuy, onShare, disabled }) {
                 loading="lazy"
                 decoding="async"
                 src={getThumbUrl(product.image_url, 100)}
-                alt=""
+                alt={product.title}
                 width={48}
                 height={48}
                 className="h-12 w-12 flex-shrink-0 rounded-xl border border-border/80 bg-bg p-0.5 object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105"
