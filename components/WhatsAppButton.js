@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import { useT } from "../lib/i18n";
 
 export default function WhatsAppButton() {
   const { t } = useT();
+  const router = useRouter();
   const [links, setLinks] = useState({ telegram: "", whatsapp: "" });
   const [open, setOpen] = useState(false);
 
@@ -22,6 +24,9 @@ export default function WhatsAppButton() {
 
   const hasAny = links.telegram || links.whatsapp;
   if (!hasAny) return null;
+  // The product page has its own checkout panel in the bottom-right area; the
+  // floating button would cover it. Support is still in the header and footer.
+  if (router.pathname.startsWith("/product/")) return null;
 
   const hasBoth = links.telegram && links.whatsapp;
 

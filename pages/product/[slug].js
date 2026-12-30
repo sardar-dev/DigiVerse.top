@@ -520,8 +520,12 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
       setError(qtyRangeError);
       return;
     }
-    if (product.requiresEmail && !email) {
+    if (product.requiresEmail && !email.trim()) {
       setError(describeError(t, "email_required"));
+      return;
+    }
+    if (product.requiresEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError(t("Please enter a valid email address."));
       return;
     }
     if (product.topup && !isValidInviteCode(extractInviteCode(activationInfo))) {
@@ -604,6 +608,13 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
       setStep("form");
     }
   }
+
+  const stepShortLabels = {
+    form: t("Details"),
+    summary: t("Review"),
+    order: t("Payment"),
+    done: t("Delivery"),
+  };
 
   const stepLabels = {
     form: t("1. Details & Qty"),
@@ -820,21 +831,30 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                    <div className="grid grid-cols-4 gap-1.5">
                       {["form", "summary", "order", "done"].map((s, idx) => {
                         const curIdx = ["form", "summary", "order", "done"].indexOf(step);
                         const filled = idx <= curIdx;
                         return (
-                          <div
-                            key={s}
-                            className={`h-1.5 rounded-full transition-colors ${
-                              filled
-                                ? step === "done"
-                                  ? "bg-success"
-                                  : "bg-brand"
-                                : "bg-border"
-                            }`}
-                          />
+                          <div key={s} className="space-y-1">
+                            <div
+                              className={`h-1.5 rounded-full transition-colors ${
+                                filled
+                                  ? step === "done"
+                                    ? "bg-success"
+                                    : "bg-brand"
+                                  : "bg-border"
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={`block truncate text-center text-[10px] font-medium sm:text-[11px] ${
+                                idx === curIdx ? "text-ink" : "text-muted"
+                              }`}
+                            >
+                              {stepShortLabels[s]}
+                            </span>
+                          </div>
                         );
                       })}
                     </div>
@@ -874,7 +894,7 @@ export default function ProductLandingPage({ product, canonicalSlug: ownSlug, va
                     <>
                       {/* STEP 1: QUANTITY & DETAILS */}
                       {step === "form" && (
-                        <form onSubmit={handleProceedToSummary} className="space-y-4">
+                        <form onSubmit={handleProceedToSummary} noValidate className="space-y-4">
                           {/* Unit Price */}
                           <div className="flex items-baseline justify-between rounded-2xl border border-border/80 bg-gradient-to-br from-bg/90 via-surface to-brand-soft/20 p-4 shadow-2xs" dir="ltr">
                             <div>
